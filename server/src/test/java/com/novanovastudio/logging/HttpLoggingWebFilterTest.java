@@ -169,6 +169,23 @@ class HttpLoggingWebFilterTest {
         }
     }
 
+    /** 模型渠道的 API Key 不能进入应用日志或接口记录。 */
+    @Test
+    @DisplayName("模型渠道的 API Key 会被脱敏")
+    void shouldSanitizeModelChannelApiKey() {
+        String body = "{\"name\":\"Test channel\",\"apiKey\":\"test-provider-secret\"}";
+        var applicationFilter = new HttpLoggingWebFilter();
+        var accessFilter = new ApiAccessLogWebFilter(org.mockito.Mockito.mock(com.novanovastudio.repository.ApiAccessLogRepository.class),
+                new com.novanovastudio.security.CurrentUserProvider(), org.mockito.Mockito.mock(com.novanovastudio.security.ClientAddressResolver.class));
+        String applicationLog = applicationFilter.sanitizeBody(body, MediaType.APPLICATION_JSON);
+        String accessLog = org.springframework.test.util.ReflectionTestUtils.invokeMethod(accessFilter, "sanitizeBody", body, MediaType.APPLICATION_JSON);
+        for (String sanitized : java.util.List.of(applicationLog, accessLog)) {
+            assertFalse(sanitized.contains("test-provider-secret"));
+            assertTrue(sanitized.contains("[已脱敏]"));
+            assertTrue(sanitized.contains("Test channel"));
+        }
+    }
+
     /** 邮件配置里的 SMTP 授权码不能进入应用日志或接口记录。 */
     @Test
     @DisplayName("邮件配置中的授权码会被脱敏")
