@@ -168,6 +168,7 @@ export function ProductTour() {
             open={tour !== null && ready}
             current={step}
             zIndex={ONBOARDING_TOUR_Z_INDEX}
+            getPopupContainer={() => document.body}
             steps={steps}
             onChange={(next) => setStep(next)}
             onClose={() => void finish()}
