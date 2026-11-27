@@ -169,11 +169,12 @@ class HttpLoggingWebFilterTest {
         }
     }
 
-    /** 模型渠道的 API Key 不能进入应用日志或接口记录。 */
+    /** 模型渠道和对象存储的凭证不能进入应用日志或接口记录。 */
     @Test
-    @DisplayName("模型渠道的 API Key 会被脱敏")
-    void shouldSanitizeModelChannelApiKey() {
-        String body = "{\"name\":\"Test channel\",\"apiKey\":\"test-provider-secret\"}";
+    @DisplayName("模型渠道和对象存储的凭证会被脱敏")
+    void shouldSanitizeModelAndStorageCredentials() {
+        String body = "{\"name\":\"Test configuration\",\"apiKey\":\"test-provider-secret\","
+                + "\"accessKey\":\"test-access-value\",\"secretKey\":\"test-secret-value\"}";
         var applicationFilter = new HttpLoggingWebFilter();
         var accessFilter = new ApiAccessLogWebFilter(org.mockito.Mockito.mock(com.novanovastudio.repository.ApiAccessLogRepository.class),
                 new com.novanovastudio.security.CurrentUserProvider(), org.mockito.Mockito.mock(com.novanovastudio.security.ClientAddressResolver.class));
@@ -182,7 +183,9 @@ class HttpLoggingWebFilterTest {
         for (String sanitized : java.util.List.of(applicationLog, accessLog)) {
             assertFalse(sanitized.contains("test-provider-secret"));
             assertTrue(sanitized.contains("[已脱敏]"));
-            assertTrue(sanitized.contains("Test channel"));
+            assertFalse(sanitized.contains("test-access-value"));
+            assertFalse(sanitized.contains("test-secret-value"));
+            assertTrue(sanitized.contains("Test configuration"));
         }
     }
 
