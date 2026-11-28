@@ -52,7 +52,7 @@ public class AliyunOssObjectStorageProviderAdapter implements ObjectStorageProvi
      */
     @Override
     public String createReadUrl(PersistenceDtos.ObjectStorageConfig config, String key, String fileName, String mimeType, boolean download, java.time.Instant expiresAt) {
-        return presign(config, key, fileName, mimeType, download, expiresAt, null);
+        return presign(config, key, fileName, download, expiresAt, null);
     }
 
     /**
@@ -72,7 +72,7 @@ public class AliyunOssObjectStorageProviderAdapter implements ObjectStorageProvi
     public String createThumbnailReadUrl(PersistenceDtos.ObjectStorageConfig config, String key, String fileName, String mimeType, boolean download, java.time.Instant expiresAt, int edge, boolean jpeg) {
         int size = Math.max(1, edge);
         String process = "image/resize,m_lfit,w_" + size + ",h_" + size + (jpeg ? "/format,jpg/quality,q_80" : "");
-        return presign(config, key, fileName, mimeType, download, expiresAt, process);
+        return presign(config, key, fileName, download, expiresAt, process);
     }
 
     /**
@@ -81,13 +81,12 @@ public class AliyunOssObjectStorageProviderAdapter implements ObjectStorageProvi
      * @param config 原对象存储配置
      * @param key 对象键
      * @param fileName 原始文件名
-     * @param mimeType 文件媒体类型
      * @param download 是否附件下载
      * @param expiresAt 到期时间
      * @param process 图片处理参数，原图读取时为空
      * @return 临时 GET 地址
      */
-    private String presign(PersistenceDtos.ObjectStorageConfig config, String key, String fileName, String mimeType, boolean download, java.time.Instant expiresAt, String process) {
+    private String presign(PersistenceDtos.ObjectStorageConfig config, String key, String fileName, boolean download, java.time.Instant expiresAt, String process) {
         validate(config);
         ClientBuilderConfiguration clientConfiguration = new ClientBuilderConfiguration();
         clientConfiguration.setSignatureVersion(SignVersion.V4);
@@ -103,9 +102,6 @@ public class AliyunOssObjectStorageProviderAdapter implements ObjectStorageProvi
             if (org.springframework.util.StringUtils.hasText(fileName)) {
                 headers.setContentDisposition(org.springframework.http.ContentDisposition.builder(download ? "attachment" : "inline")
                         .filename(fileName, java.nio.charset.StandardCharsets.UTF_8).build().toString());
-            }
-            if (org.springframework.util.StringUtils.hasText(mimeType)) {
-                headers.setContentType(mimeType);
             }
             request.setResponseHeaders(headers);
             return client.generatePresignedUrl(request).toString();

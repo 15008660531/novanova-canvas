@@ -1476,10 +1476,7 @@ public class PersistenceService {
                             if (signedStatus != 200) {
                                 log.warn("对象存储预签名地址暂不可用: provider={}, bucket={}, status={}", config.provider(), config.bucket(), signedStatus);
                             }
-                            String anonymousUrl = StringUtils.hasText(config.publicBaseUrl())
-                                    ? config.publicBaseUrl().replaceAll("/+$", "") + "/" + key
-                                    : "https://" + config.bucket().trim() + ".cos." + config.region().trim() + ".myqcloud.com/" + key;
-                            int anonymousStatus = httpStatus(anonymousUrl, "HEAD");
+                            int anonymousStatus = httpStatus(publicUrl, "HEAD");
                             if (anonymousStatus != 403) {
                                 log.warn("对象存储仍允许匿名读取: provider={}, bucket={}, status={}", config.provider(), config.bucket(), anonymousStatus);
                             } else {
@@ -1493,11 +1490,10 @@ public class PersistenceService {
                         // 连通性测试对象随即删除，避免未保存的配置留下无人计量的测试文件。
                         objectStorageService.deletePrivateObject(config, key);
                     }
-                    return StringUtils.hasText(signedUrl) ? signedUrl : publicUrl;
+                    return new PersistenceDtos.ObjectStorageFile(config.provider(), "", key, config.bucket(), config.region(), (long) data.length, mimeType, formatTime(testedAt));
                 }).subscribeOn(Schedulers.boundedElastic())
-                .map(url -> {
+                .doOnSuccess(file -> {
                     log.info("对象存储测试上传成功: provider={}, bucket={}, region={}, key={}", config.provider(), config.bucket(), config.region(), key);
-                    return new PersistenceDtos.ObjectStorageFile(config.provider(), url, key, config.bucket(), config.region(), (long) data.length, mimeType, formatTime(testedAt));
                 })
                 .doOnError(error -> log.error("对象存储测试上传失败: provider={}, bucket={}, region={}", config.provider(), config.bucket(), config.region(), error));
     }

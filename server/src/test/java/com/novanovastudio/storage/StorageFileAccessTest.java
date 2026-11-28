@@ -45,7 +45,11 @@ class StorageFileAccessTest {
             assertEquals("中文 图片.png", URLDecoder.decode(parameters.getFirst("attname"), StandardCharsets.UTF_8));
         } else {
             assertTrue(URLDecoder.decode(parameters.getFirst("response-content-disposition"), StandardCharsets.UTF_8).startsWith("attachment;"));
-            assertEquals("image/png", URLDecoder.decode(parameters.getFirst("response-content-type"), StandardCharsets.UTF_8));
+            if (provider.equals("aliyunOss")) {
+                assertFalse(parameters.containsKey("response-content-type"));
+            } else {
+                assertEquals("image/png", URLDecoder.decode(parameters.getFirst("response-content-type"), StandardCharsets.UTF_8));
+            }
             var signature = provider.equals("tencentCos") && parameters.containsKey("sign")
                     ? UriComponentsBuilder.fromUriString("https://example.com/?" + URLDecoder.decode(parameters.getFirst("sign"), StandardCharsets.UTF_8)).build().getQueryParams() : parameters;
             assertTrue(provider.equals("tencentCos") ? signature.containsKey("q-signature") : parameters.containsKey("x-oss-signature"), parameters.toString());
