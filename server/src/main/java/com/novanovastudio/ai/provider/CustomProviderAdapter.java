@@ -77,6 +77,8 @@ public class CustomProviderAdapter implements AiProviderAdapter {
     private static final Pattern PLACEHOLDER_PATTERN = Pattern.compile("\\{\\{(\\w+)}}");
     private static final String FIRST_REFERENCE_DATA_URL = "firstReferenceDataUrl";
     private static final String FIRST_REFERENCE_DATA_URL_PLACEHOLDER = "{{" + FIRST_REFERENCE_DATA_URL + "}}";
+    private static final String FIRST_REFERENCE_BASE64 = "firstReferenceBase64";
+    private static final String FIRST_REFERENCE_BASE64_PLACEHOLDER = "{{" + FIRST_REFERENCE_BASE64 + "}}";
 
     /** 常见媒体URL匹配 */
     private static final Pattern MEDIA_URL_PATTERN = Pattern.compile("https?://[^\\s\"'<>]+");
@@ -169,8 +171,7 @@ public class CustomProviderAdapter implements AiProviderAdapter {
 
     private Mono<List<String>> resolveVideoImageReferences(AiTaskExecutionContext context, PersistenceDtos.CustomModelGroupConfig group) {
         List<AiTaskDtos.AiTaskMediaReference> references = AiTaskParameterReader.safeReferences(context.request().references());
-        if (group.requestTemplate() == null || !group.requestTemplate().contains(FIRST_REFERENCE_DATA_URL_PLACEHOLDER)
-                || StringUtils.hasText(group.aiRequestPrompt())) {
+        if (!usesInlineFirstReference(group)) {
             return resolveReferenceUrls(context, references);
         }
         if (references.isEmpty()) {
@@ -179,6 +180,12 @@ public class CustomProviderAdapter implements AiProviderAdapter {
         return mediaSupport.resolveReferenceBinary(context.task().getUserId(), references.getFirst(), "image/png")
                 .map(image -> List.of("data:" + image.mimeType().split(";", 2)[0].trim()
                         + ";base64," + Base64.getEncoder().encodeToString(image.data())));
+    }
+
+    private boolean usesInlineFirstReference(PersistenceDtos.CustomModelGroupConfig group) {
+        String template = group.requestTemplate();
+        return template != null && !StringUtils.hasText(group.aiRequestPrompt())
+                && (template.contains(FIRST_REFERENCE_DATA_URL_PLACEHOLDER) || template.contains(FIRST_REFERENCE_BASE64_PLACEHOLDER));
     }
 
     /**
@@ -207,7 +214,8 @@ public class CustomProviderAdapter implements AiProviderAdapter {
         Mono<JSONObject> bodyMono = resolveSubmitBody(context, group, referenceUrls, videoReferenceUrls, audioReferenceUrls);
         return bodyMono.flatMap(body -> {
                     log.info("自定义模型提交请求: taskId={}, taskType={}, mode={}, method={}, url={}, body={}", context.task().getId(), taskKind,
-                            mode, method, url, abbreviate(AiJsonUtils.formatResponseForLog(body).toJSONString()));
+                            mode, method, url, usesInlineFirstReference(group) ? "[首帧数据已省略]"
+                                    : abbreviate(AiJsonUtils.formatResponseForLog(body).toJSONString()));
                     Mono<JSONObject> request = Mono.defer(() -> aiHttpClient.sendBearerJsonUrlRequest(context.channel(), method, url, body));
                     if ("POST".equals(method)) {
                         return request;
@@ -665,8 +673,12 @@ public class CustomProviderAdapter implements AiProviderAdapter {
         if (referenceUrls != null && !referenceUrls.isEmpty()) {
             placeholders.put("references", referenceUrls);
             if (AiTaskTypes.VIDEO.equals(context.task().getTaskType()) && template != null
-                    && template.contains(FIRST_REFERENCE_DATA_URL_PLACEHOLDER)) {
-                placeholders.put(FIRST_REFERENCE_DATA_URL, referenceUrls.getFirst());
+                    && template.equals(group.requestTemplate()) && usesInlineFirstReference(group)) {
+                String firstReference = referenceUrls.getFirst();
+                placeholders.put(FIRST_REFERENCE_DATA_URL, firstReference);
+                if (template.contains(FIRST_REFERENCE_BASE64_PLACEHOLDER)) {
+                    placeholders.put(FIRST_REFERENCE_BASE64, firstReference.substring(firstReference.indexOf(',') + 1));
+                }
             }
         }
         if (videoReferenceUrls != null && !videoReferenceUrls.isEmpty()) {

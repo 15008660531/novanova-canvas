@@ -415,8 +415,9 @@ class CustomProviderAdapterTest {
                 Map.of("text-to-video", group), false, null);
     }
 
-    @Test
-    void sendsFirstVideoFrameAsAScalarDataUrl() {
+    @ParameterizedTest
+    @CsvSource({"firstReferenceDataUrl,'data:image/png;base64,AQID'", "firstReferenceBase64,AQID"})
+    void sendsFirstVideoFrameAsAnEncodedString(String placeholder, String expectedFrame) {
         String imageUrl = "http://127.0.0.1:18333/media/frame.png";
         String videoUrl = "https://provider.example/generated.mp4";
         when(aiHttpClient.downloadRemoteBinary(imageUrl, "image/png"))
@@ -436,8 +437,8 @@ class CustomProviderAdapterTest {
         PersistenceDtos.CustomModelGroupConfig group = new PersistenceDtos.CustomModelGroupConfig(
                 "/videos", "POST", "video-model",
                 """
-                {"model":"{{model}}","prompt":"{{prompt}}","mode":"first-frame","first_frame":{{firstReferenceDataUrl}},"resolution":"{{resolution}}","aspect_ratio":"{{size}}","duration":6,"generate_audio":false}
-                """,
+                {"model":"{{model}}","prompt":"{{prompt}}","mode":"first-frame","first_frame":{{%s}},"resolution":"{{resolution}}","aspect_ratio":"{{size}}","duration":6,"generate_audio":false}
+                """.formatted(placeholder),
                 null, null, "video_url", null, null, null, null, null, null, null, null);
         var reference = new AiTaskDtos.AiTaskMediaReference("frame", "首帧", "image/png", null, imageUrl);
         var context = new AiTaskExecutionContext(task,
@@ -453,7 +454,7 @@ class CustomProviderAdapterTest {
 
         ArgumentCaptor<JSONObject> body = ArgumentCaptor.forClass(JSONObject.class);
         verify(aiHttpClient).sendBearerJsonUrlRequest(any(), eq("POST"), eq("https://provider.example/v1/videos"), body.capture());
-        Assertions.assertEquals("data:image/png;base64,AQID", body.getValue().get("first_frame"));
+        Assertions.assertEquals(expectedFrame, body.getValue().get("first_frame"));
         Assertions.assertEquals("first-frame", body.getValue().getString("mode"));
         Assertions.assertEquals("480p", body.getValue().getString("resolution"));
         Assertions.assertEquals("16:9", body.getValue().getString("aspect_ratio"));
