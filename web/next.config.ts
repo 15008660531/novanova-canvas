@@ -29,9 +29,10 @@ function nextConfig(phase: string): NextConfig {
             }];
         },
         async rewrites() {
-            if (!isDev) return [];
+            const apiProxyUrl = process.env.NOVANOVA_API_PROXY_URL?.trim().replace(/\/+$/, "") || (isDev ? localServerUrl : "");
+            if (!apiProxyUrl) return [];
 
-            return [{ source: "/api/v1/:path*", destination: `${localServerUrl}/api/v1/:path*` }];
+            return [{ source: "/api/v1/:path*", destination: `${apiProxyUrl}/api/v1/:path*` }];
         },
     };
 }
