@@ -51,6 +51,11 @@ export function navigationMenuDraftSignature(items: readonly NavigationMenuConfi
     return JSON.stringify(items.map((item) => [item.menuKey, Boolean(item.enabled)]));
 }
 
+export function isCanvasOnlyNavigation(configs: readonly NavigationMenuConfig[]): boolean {
+    const enabled = mergeNavigationMenuConfigs(configs).filter((item) => item.enabled);
+    return enabled.length === 1 && enabled[0].menuKey === "canvas";
+}
+
 /** 根据服务端配置与管理员身份解析最终可见的左侧菜单列表，系统管理项始终固定在管理员视图末尾。 */
 export function resolveVisibleNavigationTools(
     configs: readonly NavigationMenuConfig[],

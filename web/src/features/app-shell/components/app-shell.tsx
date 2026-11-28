@@ -2,7 +2,7 @@
 import { useTranslation } from "@/features/locale/use-translation";
 
 
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "@/shared/lib/team-navigation";
 import Link from "@/shared/lib/team-navigation";
 import { BookOpen, Layers3, Menu } from "lucide-react";
@@ -14,6 +14,8 @@ import { CreditSymbol } from "@/features/generation/constants/credits";
 import { GitHubLink } from "@/features/app-shell/components/github-link";
 import { UserCreditMenu } from "@/features/app-shell/components/user-credit-menu";
 import { WelcomeModal } from "@/features/app-shell/components/welcome-modal";
+import { isCanvasOnlyNavigation } from "@/features/navigation-menu/lib/navigation-menu-config";
+import { useNavigationMenuStore } from "@/features/navigation-menu/stores/use-navigation-menu-store";
 import { AuthModal } from "@/features/auth/components/auth-modal";
 import { useUserStore } from "@/features/auth/stores/use-user-store";
 import { MobileNavDrawer } from "@/features/app-shell/components/mobile-nav-drawer";
@@ -35,6 +37,21 @@ export function AppShell({ children }: { children: ReactNode }) {
     const [mobileNavOpen, setMobileNavOpen] = useState(false);
     const floatingActionsRef = useRef<HTMLDivElement>(null);
     const hideSidebar = hidesSidebar(pathname);
+    const showHeaderLinks = useNavigationMenuStore((state) => state.loaded && !isCanvasOnlyNavigation(state.configs));
+
+    useEffect(() => {
+        const refresh = useNavigationMenuStore.getState().refresh;
+        void refresh();
+        const onVisible = () => {
+            if (document.visibilityState !== "hidden") void refresh();
+        };
+        window.addEventListener("focus", onVisible);
+        document.addEventListener("visibilitychange", onVisible);
+        return () => {
+            window.removeEventListener("focus", onVisible);
+            document.removeEventListener("visibilitychange", onVisible);
+        };
+    }, []);
 
     useLayoutEffect(() => {
         const element = floatingActionsRef.current;
@@ -82,7 +99,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             {!hideSidebar ? (
                 <div ref={floatingActionsRef} className="fixed right-3 top-3 z-40 flex max-w-[calc(100vw-4.5rem)] items-center gap-2 md:max-w-[calc(100vw-7rem)]">
                     {team ? <span role="status" title={teamSpaceLabel} className="mr-1 min-w-0 max-w-80 truncate text-xs text-[var(--studio-muted)]">{teamSpaceLabel}</span> : null}
-                    <div data-tour="header-links" className="flex items-center gap-2">
+                    {showHeaderLinks && <div data-tour="header-links" className="flex items-center gap-2">
                         <ExternalLinkEntry />
                         {!team && (
                             <Link
@@ -114,7 +131,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                             <BookOpen className="size-4" aria-hidden="true" />
                         </Link>
                         <GitHubLink className="studio-glass inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-[var(--studio-muted)] hover:bg-[var(--studio-surface-hover)] hover:text-[var(--studio-ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--studio-action)]" />
-                    </div>
+                    </div>}
                     <UserCreditMenu className="shrink-0" tourAnchor="user-menu" />
                 </div>
             ) : null}

@@ -11,6 +11,8 @@ import { App, Badge, Dropdown, Popover } from "antd";
 import Link from "@/shared/lib/team-navigation";
 
 import { GitHubLink } from "@/features/app-shell/components/github-link";
+import { isCanvasOnlyNavigation } from "@/features/navigation-menu/lib/navigation-menu-config";
+import { useNavigationMenuStore } from "@/features/navigation-menu/stores/use-navigation-menu-store";
 import { canvasThemes } from "@/shared/lib/canvas-theme";
 import { useThemeStore } from "@/features/theme/stores/use-theme-store";
 import { logoutCurrentUser } from "@/services/api/server";
@@ -40,6 +42,7 @@ export function UserStatusActions({ variant = "default", onOpenShortcuts }: User
     const gitHubClassName = "size-7 text-base";
     const gitHubStyle = iconStyle;
     const showCanvasSecondaryActions = variant !== "canvas";
+    const showGitHub = useNavigationMenuStore((state) => state.loaded && !isCanvasOnlyNavigation(state.configs));
 
     useEffect(() => {
         if (user) void loadNotifications();
@@ -123,7 +126,7 @@ export function UserStatusActions({ variant = "default", onOpenShortcuts }: User
         <>
             <NotificationDetailModal notification={detailNotification} onClose={() => setDetailNotification(null)} />
             <div className="inline-flex shrink-0 items-center gap-1">
-                <GitHubLink className={`${gitHubClassName} bg-transparent hover:bg-transparent`} style={gitHubStyle} />
+                {showGitHub && <GitHubLink className={`${gitHubClassName} bg-transparent hover:bg-transparent`} style={gitHubStyle} />}
                 {onOpenShortcuts ? (
                     <button type="button" className={naturalIconClass} style={iconStyle} onClick={onOpenShortcuts} aria-label={translate("appShell.keyboardShortcuts")} title={translate("appShell.keyboardShortcuts")}>
                         <Keyboard className="size-4" />

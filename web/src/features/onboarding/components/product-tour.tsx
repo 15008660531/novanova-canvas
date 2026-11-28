@@ -6,6 +6,8 @@ import { Tour } from "antd";
 import { usePathname } from "@/shared/lib/team-navigation";
 import { useTranslation } from "@/features/locale/use-translation";
 import { useUserStore } from "@/features/auth/stores/use-user-store";
+import { isCanvasOnlyNavigation } from "@/features/navigation-menu/lib/navigation-menu-config";
+import { useNavigationMenuStore } from "@/features/navigation-menu/stores/use-navigation-menu-store";
 import { useSpaceBrand } from "@/features/team/use-space-brand";
 import { completeCreationTour, completeOnboarding } from "@/services/api/server";
 
@@ -23,6 +25,8 @@ import {
 import { waitForElement } from "../wait-for-element";
 import { useOnboardingStore } from "../stores/use-onboarding-store";
 
+const CANVAS_ONLY_ONBOARDING_STEPS = ONBOARDING_STEPS.filter((item) => item.target !== '[data-tour="header-links"]');
+
 /**
  * 产品导览：首次登录的全局四步，以及首次进入图片/视频创作页的三步。
  * <p>
@@ -36,6 +40,8 @@ export function ProductTour() {
     const user = useUserStore((state) => state.user);
     const markOnboardingCompleted = useUserStore((state) => state.markOnboardingCompleted);
     const markCreationTourCompleted = useUserStore((state) => state.markCreationTourCompleted);
+    const menuLoaded = useNavigationMenuStore((state) => state.loaded);
+    const canvasOnly = useNavigationMenuStore((state) => isCanvasOnlyNavigation(state.configs));
     const tour = useOnboardingStore((state) => state.tour);
     const step = useOnboardingStore((state) => state.step);
     const start = useOnboardingStore((state) => state.start);
@@ -43,6 +49,7 @@ export function ProductTour() {
     const stop = useOnboardingStore((state) => state.stop);
     const [mounted, setMounted] = useState(false);
     const [ready, setReady] = useState(false);
+    const globalSteps = canvasOnly ? CANVAS_ONLY_ONBOARDING_STEPS : ONBOARDING_STEPS;
     /** 当前这一轮已经触发过完成，避免 onFinish 与 onClose 连续触发时重复落库。 */
     const finishedRef = useRef(false);
     /**
@@ -57,7 +64,7 @@ export function ProductTour() {
     useEffect(() => setMounted(true), []);
 
     const globalEligible =
-        mounted &&
+        mounted && menuLoaded &&
         shouldStartOnboarding({
             user: user ? { welcomeRead: user.welcomeRead, onboardingVersion: user.onboardingVersion } : null,
             isTeam: brand.isTeam,
@@ -103,7 +110,7 @@ export function ProductTour() {
             setReady(false);
             return;
         }
-        const steps = tour === "creation" ? CREATION_TOUR_STEPS : ONBOARDING_STEPS;
+        const steps = tour === "creation" ? CREATION_TOUR_STEPS : globalSteps;
         let cancelled = false;
         void Promise.all(steps.map((item) => waitForElement(item.target))).then((found) => {
             if (cancelled) return;
@@ -117,7 +124,7 @@ export function ProductTour() {
         return () => {
             cancelled = true;
         };
-    }, [tour, stop]);
+    }, [tour, stop, globalSteps]);
 
     // 引导期间压掉侧栏 Tooltip，避免它盖在引导卡片上。
     useEffect(() => {
@@ -155,7 +162,7 @@ export function ProductTour() {
         }
     };
 
-    const stepDefs = tour === "creation" ? CREATION_TOUR_STEPS : ONBOARDING_STEPS;
+    const stepDefs = tour === "creation" ? CREATION_TOUR_STEPS : globalSteps;
     const steps = stepDefs.map((item) => ({
         target: () => document.querySelector<HTMLElement>(item.target) as HTMLElement,
         title: translate(item.titleKey),

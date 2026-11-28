@@ -52,19 +52,6 @@ export function AppSidebar() {
         if (user) void loadNotifications();
     }, [user, loadNotifications]);
 
-    useEffect(() => {
-        void useNavigationMenuStore.getState().refresh();
-        const reload = () => {
-            if (document.visibilityState !== "hidden") void useNavigationMenuStore.getState().refresh();
-        };
-        window.addEventListener("focus", reload);
-        document.addEventListener("visibilitychange", reload);
-        return () => {
-            window.removeEventListener("focus", reload);
-            document.removeEventListener("visibilitychange", reload);
-        };
-    }, []);
-
     const pathSlug = pathname.split("/").filter(Boolean).slice(0, 2).join("/");
     const slug = pathSlug.startsWith("admin/") ? pathSlug : pathname.split("/").filter(Boolean)[0];
 
