@@ -13,7 +13,7 @@ import { Clapperboard } from "lucide-react";
 
 import { modelCreditBalance } from "@/features/team/credit-balance";
 import { useUserStore } from "@/features/auth/stores/use-user-store";
-import { VideoSettingsPanel } from "@/features/generation/components/video-settings-panel";
+import { VideoSettingsPanel, type VideoConfigKey } from "@/features/generation/components/video-settings-panel";
 import { videoGenerationModeLabel, videoModelSupportsMode } from "@/features/generation/lib/video-billing";
 import { ModelPicker } from "@/features/settings/components/model-picker";
 import { isAgnesVideoConfig } from "@/features/generation/lib/agnes-video";
@@ -31,7 +31,7 @@ import type { CanvasStoryboardAsset, CanvasStoryboardNode, CanvasStoryboardShot 
 import type { ReferenceVideo } from "@/features/generation/types/media";
 import { useCanvasTheme } from "./canvas-theme-provider";
 
-export type StoryboardVideoGenerationSettings = Pick<AiConfig, "size" | "vquality" | "videoSeconds" | "videoWatermark" | "videoGenerationMode">;
+export type StoryboardVideoGenerationSettings = Pick<AiConfig, VideoConfigKey>;
 
 type StoryboardVideoGenerationModalProps = {
     open: boolean;
@@ -71,7 +71,7 @@ export function StoryboardVideoGenerationModal({ open, node, generating, referen
         setVideoModel(effectiveConfig.videoModel);
         setVideoSettings(readVideoSettings(effectiveConfig));
         setSelectedShotIds(node.storyboard.shots.filter((shot) => Boolean(shot.finalPrompt.trim()) && Number.isSafeInteger(shot.durationSeconds) && shot.durationSeconds > 0).map((shot) => shot.id));
-    }, [effectiveConfig.size, effectiveConfig.videoGenerationMode, effectiveConfig.videoModel, effectiveConfig.videoSeconds, effectiveConfig.videoWatermark, effectiveConfig.vquality, node?.id, open]);
+    }, [effectiveConfig.size, effectiveConfig.videoAudio, effectiveConfig.videoGenerationMode, effectiveConfig.videoModel, effectiveConfig.videoSeconds, effectiveConfig.videoWatermark, effectiveConfig.vquality, node?.id, open]);
 
     const selectedShots = useMemo(() => {
         const selectedShotIdSet = new Set(selectedShotIds);
@@ -240,6 +240,7 @@ function readVideoSettings(config: AiConfig): StoryboardVideoGenerationSettings 
         vquality: config.vquality,
         videoSeconds: config.videoSeconds,
         videoWatermark: config.videoWatermark,
+        videoAudio: config.videoAudio,
     };
 }
 

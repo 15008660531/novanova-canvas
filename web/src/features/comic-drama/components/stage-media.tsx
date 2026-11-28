@@ -43,7 +43,7 @@ import {
 import { ModelPicker } from "@/features/settings/components/model-picker";
 import { useEffectiveConfig } from "@/features/settings/stores/use-config-store";
 import { ImageSettingsPanel } from "@/features/generation/components/image-settings-panel";
-import { VideoSettingsPanel, sizeFromAspectRatio } from "@/features/generation/components/video-settings-panel";
+import { VideoSettingsPanel, sizeFromAspectRatio, type VideoConfigKey } from "@/features/generation/components/video-settings-panel";
 import { readVideoGenerationConstraintIssue } from "@/features/generation/lib/video-generation-constraints";
 import { useThemeStore } from "@/features/theme/stores/use-theme-store";
 import { estimateComicDramaGeneration, listComicDramaAssetVersions, readComicDramaMediaUrl } from "@/services/api/comic-drama";
@@ -68,7 +68,6 @@ type MediaSettingsState = {
 };
 
 type ImageSettingsKey = "quality" | "imageResolution" | "size" | "count";
-type VideoSettingsKey = "videoGenerationMode" | "vquality" | "size" | "videoSeconds" | "videoWatermark";
 
 /** 生成目标类型的中文名，与后端 comic_drama_media_results.target_type 对齐。 */
 const getTargetTypeLabels = (translate = translateMessage): Record<string, string> => ({
@@ -309,7 +308,7 @@ export function StageMedia() {
         else if (key === "imageResolution") setMediaSettings((current) => ({ ...current, imageResolution: value }));
     };
 
-    const handleVideoSettingChange = (key: VideoSettingsKey, value: string) => {
+    const handleVideoSettingChange = (key: VideoConfigKey, value: string) => {
         if (key === "size") setMediaSettings((current) => ({ ...current, size: value }));
         else if (key === "vquality") setMediaSettings((current) => ({ ...current, vquality: value }));
         else if (key === "videoSeconds") setMediaSettings((current) => ({ ...current, videoSeconds: value }));

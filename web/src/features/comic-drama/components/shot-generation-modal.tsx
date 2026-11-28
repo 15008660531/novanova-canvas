@@ -11,7 +11,7 @@ import { useEffect, useMemo, useState } from "react";
 import { App, Button, Checkbox, Modal, Space, Spin } from "antd";
 import { Coins, Sparkles } from "lucide-react";
 
-import { VideoSettingsPanel, sizeFromAspectRatio } from "@/features/generation/components/video-settings-panel";
+import { VideoSettingsPanel, sizeFromAspectRatio, type VideoConfigKey } from "@/features/generation/components/video-settings-panel";
 import { readVideoGenerationConstraintIssue } from "@/features/generation/lib/video-generation-constraints";
 import { ModelPicker } from "@/features/settings/components/model-picker";
 import { useEffectiveConfig, type VideoGenerationMode } from "@/features/settings/stores/use-config-store";
@@ -23,7 +23,6 @@ import { useComicDramaStore } from "../stores/use-comic-drama-store";
 import type { ComicDramaAssetVersion, ComicDramaPromptVersion, ComicDramaShot } from "../types";
 import { countShotReferenceImages } from "../lib/shot-reference-images";
 
-type VideoConfigKey = "videoGenerationMode" | "vquality" | "size" | "videoSeconds" | "videoWatermark";
 
 type ShotGenerationModalProps = {
     /** 弹窗是否可见 */
