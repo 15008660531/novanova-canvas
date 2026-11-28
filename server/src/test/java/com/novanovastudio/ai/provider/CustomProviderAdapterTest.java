@@ -415,6 +415,51 @@ class CustomProviderAdapterTest {
                 Map.of("text-to-video", group), false, null);
     }
 
+    @Test
+    void sendsFirstVideoFrameAsAScalarDataUrl() {
+        String imageUrl = "http://127.0.0.1:18333/media/frame.png";
+        String videoUrl = "https://provider.example/generated.mp4";
+        when(aiHttpClient.downloadRemoteBinary(imageUrl, "image/png"))
+                .thenReturn(Mono.just(new GeneratedBinary(new byte[] {1, 2, 3}, "image/png")));
+        when(aiHttpClient.sendBearerJsonUrlRequest(any(), eq("POST"), eq("https://provider.example/v1/videos"), any()))
+                .thenReturn(Mono.just(new JSONObject(Map.of("video_url", videoUrl))));
+        when(aiHttpClient.downloadRemoteMediaToFile(eq(videoUrl), eq("video/mp4"), any(Path.class), anyLong()))
+                .thenReturn(Mono.just(new AiHttpClient.RemoteMediaFile(12L, "video/mp4")));
+        when(persistenceService.storeGeneratedMediaFileForUser(eq(1L), eq(AiTaskTypes.VIDEO), eq("generated.mp4"), eq("video/mp4"),
+                any(Path.class), isNull(), isNull(), isNull(), eq(videoUrl)))
+                .thenReturn(Mono.just(mediaResponse("https://storage.example/generated.mp4", videoUrl, "video/mp4")));
+
+        AiGenerationTask task = new AiGenerationTask();
+        task.setId("custom-first-frame-task");
+        task.setUserId(1L);
+        task.setTaskType(AiTaskTypes.VIDEO);
+        PersistenceDtos.CustomModelGroupConfig group = new PersistenceDtos.CustomModelGroupConfig(
+                "/videos", "POST", "video-model",
+                """
+                {"model":"{{model}}","prompt":"{{prompt}}","mode":"first-frame","first_frame":{{firstReferenceDataUrl}},"resolution":"{{resolution}}","aspect_ratio":"{{size}}","duration":6,"generate_audio":false}
+                """,
+                null, null, "video_url", null, null, null, null, null, null, null, null);
+        var reference = new AiTaskDtos.AiTaskMediaReference("frame", "首帧", "image/png", null, imageUrl);
+        var context = new AiTaskExecutionContext(task,
+                new AiTaskDtos.AiChannelConfig("custom-channel", "自定义渠道", "https://provider.example/v1", "key", "custom", List.of()),
+                "video-model", false, "", new JSONObject(),
+                new AiTaskDtos.CreateAiTaskRequest(AiTaskTypes.VIDEO, "保持画面构图", "video-model",
+                        Map.of("size", "16:9", "resolution", "480p"), List.of(reference), List.of(),
+                        "canvas", List.of(), List.of(), "image-to-video", List.of()),
+                () -> Mono.just(false), progress -> Mono.empty(), delta -> Mono.empty(), true,
+                Map.of("image-to-video", group), false, null);
+
+        adapter.execute(context).block();
+
+        ArgumentCaptor<JSONObject> body = ArgumentCaptor.forClass(JSONObject.class);
+        verify(aiHttpClient).sendBearerJsonUrlRequest(any(), eq("POST"), eq("https://provider.example/v1/videos"), body.capture());
+        Assertions.assertEquals("data:image/png;base64,AQID", body.getValue().get("first_frame"));
+        Assertions.assertEquals("first-frame", body.getValue().getString("mode"));
+        Assertions.assertEquals("480p", body.getValue().getString("resolution"));
+        Assertions.assertEquals("16:9", body.getValue().getString("aspect_ratio"));
+        Assertions.assertEquals(6, body.getValue().get("duration"));
+    }
+
     /** 模拟已完成的图片接口及其媒体转存。 */
     private void stubImageResult() {
         String sourceUrl = "https://provider.example/generated.png";
