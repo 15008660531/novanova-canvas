@@ -13,7 +13,7 @@ import { LanguageMenu } from "@/features/locale/components/language-menu";
 import { SidebarInstallEntry } from "@/features/pwa/components/sidebar-install-entry";
 import { ThemePreferenceMenu } from "@/features/theme/components/theme-preference-menu";
 import { navigationTools, type NavigationTool, type NavigationToolSlug } from "@/shared/constants/navigation-tools";
-import { resolveVisibleNavigationTools } from "@/features/navigation-menu/lib/navigation-menu-config";
+import { isCanvasOnlyNavigation, resolveVisibleNavigationTools } from "@/features/navigation-menu/lib/navigation-menu-config";
 import { useNavigationMenuStore } from "@/features/navigation-menu/stores/use-navigation-menu-store";
 import { canManageCurrentSpace, useTeamStore } from "@/features/team/stores/use-team-store";
 import { useUserStore } from "@/features/auth/stores/use-user-store";
@@ -56,6 +56,7 @@ export function AppSidebar() {
     const slug = pathSlug.startsWith("admin/") ? pathSlug : pathname.split("/").filter(Boolean)[0];
 
     const visibleTools = resolveVisibleNavigationTools(menuConfigs, canManageCurrentSpace());
+    const showBrandLink = menuLoaded && !isCanvasOnlyNavigation(menuConfigs);
     const activeSlug = navigationTools.some((tool) => tool.slug === slug) ? (slug as NavigationToolSlug) : undefined;
     const showTeamSwitcher = Boolean(user && user.role !== "admin" && myTeams.data?.length);
 
@@ -112,11 +113,15 @@ export function AppSidebar() {
             <NotificationDetailModal notification={detailNotification} onClose={() => setDetailNotification(null)} />
             <aside className={cn("studio-sidebar-rail flex h-dvh shrink-0 flex-col", translate.locale === "en" ? "w-28" : "w-[88px]")}>
                 <div className="flex h-[72px] shrink-0 items-center justify-center border-b border-[var(--studio-line)]">
-                    <Tooltip title={brand.name} placement="right">
-                        <Link href="/" className="sidebar-brand-mark" aria-label={translate("appShell.brandHome", { name: brand.name })}>
-                            <img src={brand.logoUrl} alt="" aria-hidden="true" className="size-10 object-contain" />
-                        </Link>
-                    </Tooltip>
+                    {showBrandLink ? (
+                        <Tooltip title={brand.name} placement="right">
+                            <Link href="/" className="sidebar-brand-mark" aria-label={translate("appShell.brandHome", { name: brand.name })}>
+                                <img src={brand.logoUrl} alt="" aria-hidden="true" className="size-10 object-contain" />
+                            </Link>
+                        </Tooltip>
+                    ) : (
+                        <img src={brand.logoUrl} alt={brand.name} className="size-10 object-contain" />
+                    )}
                 </div>
 
                 <nav data-tour="sidebar-nav" className="hide-scrollbar flex min-h-0 flex-1 flex-col items-center gap-1.5 overflow-y-auto px-2 pb-3">{menuLoaded ? visibleTools.map(renderNavItem) : null}</nav>
