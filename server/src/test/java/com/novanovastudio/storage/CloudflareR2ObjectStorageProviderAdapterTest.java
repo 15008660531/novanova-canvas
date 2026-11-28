@@ -11,11 +11,14 @@ import java.net.InetSocketAddress;
 import java.net.URI;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.ContentDisposition;
@@ -107,6 +110,40 @@ class CloudflareR2ObjectStorageProviderAdapterTest {
             adapter.deletePrivateObject(config, "images/中文 图片.png");
             assertEquals("DELETE", method.get());
             assertEquals("/test-bucket/images/中文 图片.png", path.get());
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    void reopensVideoFileWhenStorageRetriesUpload(@TempDir Path directory) throws Exception {
+        byte[] bytes = new byte[256 * 1024];
+        new java.util.Random(42).nextBytes(bytes);
+        Path video = Files.write(directory.resolve("generated.mp4"), bytes);
+        AtomicInteger attempts = new AtomicInteger();
+        AtomicReference<byte[]> firstBody = new AtomicReference<>();
+        AtomicReference<byte[]> retryBody = new AtomicReference<>();
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/", exchange -> {
+            try (exchange) {
+                byte[] body = exchange.getRequestBody().readAllBytes();
+                if (attempts.incrementAndGet() == 1) {
+                    firstBody.set(body);
+                    exchange.sendResponseHeaders(500, -1);
+                } else {
+                    retryBody.set(body);
+                    exchange.sendResponseHeaders(200, -1);
+                }
+            }
+        });
+        server.start();
+        try {
+            var config = config("http://127.0.0.1:" + server.getAddress().getPort(), "https://cdn.example.com");
+            assertEquals("https://cdn.example.com/videos/generated.mp4",
+                    adapter.putFile(config, "videos/generated.mp4", video, bytes.length, "video/mp4"));
+            assertEquals(2, attempts.get());
+            assertArrayEquals(bytes, firstBody.get());
+            assertArrayEquals(bytes, retryBody.get());
         } finally {
             server.stop(0);
         }

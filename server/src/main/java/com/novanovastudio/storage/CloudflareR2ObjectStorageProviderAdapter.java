@@ -7,6 +7,7 @@ import com.novanovastudio.dto.PersistenceDtos;
 import java.io.InputStream;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import lombok.extern.slf4j.Slf4j;
@@ -58,13 +59,22 @@ public class CloudflareR2ObjectStorageProviderAdapter implements ObjectStoragePr
     @Override
     public String putObject(PersistenceDtos.ObjectStorageConfig config, String key,
                             InputStream inputStream, long contentLength, String mimeType) {
+        return putObject(config, key, RequestBody.fromInputStream(inputStream, contentLength), mimeType);
+    }
+
+    @Override
+    public String putFile(PersistenceDtos.ObjectStorageConfig config, String key, Path file, long contentLength, String mimeType) {
+        return putObject(config, key, RequestBody.fromFile(file), mimeType);
+    }
+
+    private String putObject(PersistenceDtos.ObjectStorageConfig config, String key, RequestBody body, String mimeType) {
         validate(config);
         try (S3Client client = client(config)) {
             PutObjectRequest.Builder request = PutObjectRequest.builder().bucket(config.bucket().trim()).key(key);
             if (StringUtils.hasText(mimeType)) {
                 request.contentType(mimeType);
             }
-            client.putObject(request.build(), RequestBody.fromInputStream(inputStream, contentLength));
+            client.putObject(request.build(), body);
             return ObjectStorageUrlBuilder.buildPublicUrl(config.publicBaseUrl().trim(), key);
         } catch (RuntimeException exception) {
             log.error("上传 Cloudflare R2 失败: bucket={}, key={}", config.bucket(), key, exception);

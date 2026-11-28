@@ -3,7 +3,9 @@ package com.novanovastudio.storage;
 import com.novanovastudio.common.BusinessException;
 import com.novanovastudio.common.ErrorCode;
 import com.novanovastudio.dto.PersistenceDtos;
+import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
@@ -75,6 +77,13 @@ public interface ObjectStorageProviderAdapter {
      * @throws com.novanovastudio.common.BusinessException 上传失败或配置不合法时抛出
      */
     String putObject(PersistenceDtos.ObjectStorageConfig config, String key, InputStream inputStream, long contentLength, String mimeType);
+
+    /** 上传已有文件，允许支持文件请求体的服务商在需要时重新打开文件。 */
+    default String putFile(PersistenceDtos.ObjectStorageConfig config, String key, Path file, long contentLength, String mimeType) throws IOException {
+        try (InputStream inputStream = Files.newInputStream(file)) {
+            return putObject(config, key, inputStream, contentLength, mimeType);
+        }
+    }
 
     /**
      * 确认存储桶拒绝匿名读取。

@@ -6,6 +6,7 @@ import com.novanovastudio.common.BusinessException;
 import com.novanovastudio.common.ErrorCode;
 import com.novanovastudio.config.NovanovaProperties;
 import com.novanovastudio.dto.PersistenceDtos;
+import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -77,6 +78,11 @@ public class ObjectStorageService {
      */
     public String putObject(PersistenceDtos.ObjectStorageConfig config, String key, InputStream inputStream, long contentLength, String mimeType) {
         return providerAdapter(config).putObject(config, key, inputStream, contentLength, mimeType);
+    }
+
+    /** 上传本地文件。 */
+    public String putFile(PersistenceDtos.ObjectStorageConfig config, String key, Path file, long contentLength, String mimeType) throws IOException {
+        return providerAdapter(config).putFile(config, key, file, contentLength, mimeType);
     }
 
     /**

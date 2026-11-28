@@ -34,7 +34,6 @@ import com.novanovastudio.storage.MediaAccessService;
 import com.novanovastudio.storage.ObjectStorageService;
 import com.novanovastudio.storage.VideoCoverExtractor;
 import com.novanovastudio.task.ModelTaskExecutionDispatcher;
-import java.io.InputStream;
 import java.net.URLConnection;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -2221,11 +2220,9 @@ public class PersistenceService {
     private Mono<String> putObject(PersistenceDtos.ObjectStorageConfig config, String key, Path file, String mimeType, com.novanovastudio.dto.StorageFileDtos.Metadata metadata) {
         return Mono.fromCallable(() -> Files.size(file)).subscribeOn(Schedulers.boundedElastic()).flatMap(bytes ->
                 storageBillingService.storeObject(config, key, bytes, metadata, () -> {
-                    try (InputStream inputStream = Files.newInputStream(file)) {
-                        String url = objectStorageService.putObject(config, key, inputStream, bytes, mimeType);
-                        if (!StringUtils.hasText(url)) throw new BusinessException(ErrorCode.BUSINESS_ERROR, "对象存储上传未返回公开访问地址");
-                        return url;
-                    }
+                    String url = objectStorageService.putFile(config, key, file, bytes, mimeType);
+                    if (!StringUtils.hasText(url)) throw new BusinessException(ErrorCode.BUSINESS_ERROR, "对象存储上传未返回公开访问地址");
+                    return url;
                 })).flatMap(url -> requireUploadedObjectUrl(url, key));
     }
 
