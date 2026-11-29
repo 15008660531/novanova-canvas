@@ -703,6 +703,13 @@ public class CustomProviderAdapter implements AiProviderAdapter {
         if (StringUtils.hasText(seconds)) {
             placeholders.put("seconds", seconds);
         }
+        if (AiTaskTypes.VIDEO.equals(context.task().getTaskType()) && template != null && template.contains("{{duration}}")) {
+            int duration = AiTaskParameterReader.intParameter(parameters, "seconds", 0, 0, Integer.MAX_VALUE);
+            if (duration == 0) {
+                throw new BusinessException(ErrorCode.PARAM_INVALID, SystemMessage.of("business.videoDurationMustBeAPositiveInteger"));
+            }
+            placeholders.put("duration", duration);
+        }
         placeholders.put("count", AiTaskParameterReader.intParameter(parameters, "count", 1, 1, 10));
         if (StringUtils.hasText(taskId)) {
             placeholders.put("taskId", taskId);
