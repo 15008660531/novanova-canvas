@@ -2619,6 +2619,11 @@ const customTemplatePlaceholderOptions = [
     { label: "{{count}}", value: "{{count}}" },
     { label: "{{taskId}}", value: "{{taskId}}" },
 ];
+const customVideoRequestPlaceholderOptions = [
+    ...customTemplatePlaceholderOptions,
+    { label: "{{duration}}", value: "{{duration}}" },
+    { label: "{{generateAudio}}", value: "{{generateAudio}}" },
+];
 
 /** 用同一模型的其他模式补全当前模式的空字段。 */
 function AutoFillButton({ onClick }: { onClick: () => void }) {
@@ -2713,7 +2718,7 @@ function CustomModelGroupEditor({ label, group, isVideo, onAutoFill, onChange }:
                             minRows={3}
                             maxRows={8}
                             mono
-                            placeholders={customTemplatePlaceholderOptions}
+                            placeholders={isVideo ? customVideoRequestPlaceholderOptions : customTemplatePlaceholderOptions}
                             placeholder='{"model":"{{model}}","prompt":"{{prompt}}","image":{{references}}}'
                             onChange={(value) => update({ requestTemplate: value })}
                         />

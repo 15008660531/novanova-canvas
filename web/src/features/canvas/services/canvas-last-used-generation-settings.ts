@@ -16,6 +16,7 @@ type CanvasLastUsedGenerationSettings = {
         seconds?: string;
         videoGenerationMode?: import("@/features/settings/stores/use-config-store").VideoGenerationMode;
         watermark?: string;
+        videoAudio?: string;
         count?: number;
     };
 };
@@ -51,6 +52,7 @@ export function saveCanvasLastUsedGenerationSettings(kind: CanvasNodeKind, attri
             ...(typeof attributes.seconds === "string" ? { seconds: attributes.seconds } : {}),
             ...(typeof attributes.videoGenerationMode === "string" ? { videoGenerationMode: attributes.videoGenerationMode } : {}),
             ...(typeof attributes.watermark === "string" ? { watermark: attributes.watermark } : {}),
+            ...(typeof attributes.videoAudio === "string" ? { videoAudio: attributes.videoAudio } : {}),
             ...(typeof attributes.count === "number" ? { count: attributes.count } : {}),
         };
         if (!Object.keys(video).length) return;

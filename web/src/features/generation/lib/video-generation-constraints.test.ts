@@ -6,6 +6,7 @@ import { VIDEO_ASPECT_RATIOS, readVideoGenerationConstraintIssue, videoConstrain
 import { quoteVideoGeneration } from "./video-billing";
 import { quoteVideoWorkflow } from "./video-workflow-billing";
 import { readVideoDurationRange } from "./video-duration";
+import { readVideoAudioOutput, videoAudioParameter } from "./video-audio";
 
 const constraints = (patch: Partial<VideoGenerationConstraints> = {}): VideoGenerationConstraints => ({
     minimumDurationSeconds: 2, maximumDurationSeconds: 10, minimumImageCount: 1, maximumImageCount: 2,
@@ -26,6 +27,15 @@ function customConfig(): AiConfig {
                 "first-last-frame-to-video": constraints({ minimumImageCount: 2, maximumImageCount: 2 }),
             } }] };
 }
+
+test("自定义模型只在模板声明了开关的模式中提交音频选择", () => {
+    const config = customConfig();
+    config.videoModelBillingConfigurations[0].customAudioSwitchableModes = ["image-to-video"];
+    assert.equal(readVideoAudioOutput(config), "switchable");
+    assert.deepEqual(videoAudioParameter({ ...config, videoAudio: "false" }), { generateAudio: false });
+    assert.deepEqual(videoAudioParameter({ ...config, videoAudio: "true" }), { generateAudio: true });
+    assert.deepEqual(videoAudioParameter({ ...config, videoGenerationMode: "text-to-video" }), {});
+});
 
 test("四种模式配置完整、缺失、非法整数及空比例集合", () => {
     const config = customConfig();

@@ -808,6 +808,7 @@ function buildNodeConfig(globalConfig: AiConfig, node: CanvasNode, mode: CanvasN
         vquality: isVideoNode(node) ? node.generation.quality || globalConfig.vquality || defaultConfig.vquality : globalConfig.vquality || defaultConfig.vquality,
         videoGenerationMode: isVideoNode(node) ? node.generation.videoGenerationMode || globalConfig.videoGenerationMode : globalConfig.videoGenerationMode,
         videoWatermark: isVideoNode(node) ? node.generation.watermark || globalConfig.videoWatermark || defaultConfig.videoWatermark : globalConfig.videoWatermark || defaultConfig.videoWatermark,
+        videoAudio: isVideoNode(node) ? node.generation.videoAudio ?? globalConfig.videoAudio : globalConfig.videoAudio,
         count: String(
             mode === "video"
                 ? normalizeVideoGenerationCount((isVideoNode(node) ? node.generation.count : undefined) || globalConfig.canvasVideoCount || defaultConfig.canvasVideoCount)

@@ -3,9 +3,12 @@ package com.novanovastudio.ai;
 import com.novanovastudio.common.BusinessException;
 import com.novanovastudio.common.ErrorCode;
 import com.novanovastudio.common.SystemMessage;
+import com.novanovastudio.dto.PersistenceDtos;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
+import org.springframework.util.StringUtils;
 
 /**
  * 视频「生成音频」开关：每个视频模型的声音能力，以及任务参数 generateAudio（不传＝按模型默认）的读取与扣费前校验。
@@ -26,6 +29,7 @@ public final class VideoAudioSupport {
 
     /** 任务参数名：true 生成声音、false 无声，不传按模型默认。 */
     public static final String PARAMETER = "generateAudio";
+    public static final String CUSTOM_AUDIO_PLACEHOLDER = "{{generateAudio}}";
 
     /** 接口能开关声音。 */
     public static final String SWITCHABLE = "switchable";
@@ -49,6 +53,19 @@ public final class VideoAudioSupport {
     private static final Pattern H3 = Pattern.compile("(?:^|[^a-z0-9])h3(?:[^a-z0-9]|$)");
 
     private VideoAudioSupport() {
+    }
+
+    /** 自定义模式通过请求模板声明它会消费画布上的音频选择。 */
+    public static List<String> customSwitchableModes(Map<String, PersistenceDtos.CustomModelGroupConfig> groups) {
+        if (groups == null) return List.of();
+        return groups.entrySet().stream()
+                .filter(entry -> entry.getValue() != null
+                        && !StringUtils.hasText(entry.getValue().aiRequestPrompt())
+                        && entry.getValue().requestTemplate() != null
+                        && entry.getValue().requestTemplate().contains(CUSTOM_AUDIO_PLACEHOLDER))
+                .map(Map.Entry::getKey)
+                .sorted()
+                .toList();
     }
 
     /**

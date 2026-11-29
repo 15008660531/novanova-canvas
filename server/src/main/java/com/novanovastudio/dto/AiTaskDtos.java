@@ -310,12 +310,13 @@ public final class AiTaskDtos {
      * @param imageBillingConfiguration ImageBillingConfiguration 图片分辨率价目表，可为null
      * @param isCustomModel Boolean 是否使用自定义调用，独立于渠道格式
      * @param videoGenerationConstraints Map 按视频模式分组的公开限制
+     * @param customAudioSwitchableModes List 自定义请求模板支持音频开关的视频模式
      */
     public record AiModelOption(String value, String label, String capability, String provider, String apiFormat,
                                 Boolean defaultModel, @jakarta.validation.constraints.Digits(integer = 18, fraction = 6) @JSONField(serializeUsing = CreditAmountWriter.class) BigDecimal creditCost, String creditUnit, List<String> capabilities,
                                 VideoBillingConfiguration videoBillingConfiguration, String icon, Long ownerTeamId,
                                 ImageBillingConfiguration imageBillingConfiguration, Boolean isCustomModel,
-                                Map<String, VideoGenerationConstraints> videoGenerationConstraints) {
+                                Map<String, VideoGenerationConstraints> videoGenerationConstraints, List<String> customAudioSwitchableModes) {
         /**
          * 构造普通模型目录项。
          * @param value String 模型标识
@@ -337,7 +338,7 @@ public final class AiTaskDtos {
                 VideoBillingConfiguration videoBillingConfiguration, String icon, Long ownerTeamId,
                 ImageBillingConfiguration imageBillingConfiguration) {
             this(value, label, capability, provider, apiFormat, defaultModel, creditCost, creditUnit, capabilities,
-                    videoBillingConfiguration, icon, ownerTeamId, imageBillingConfiguration, false, Map.of());
+                    videoBillingConfiguration, icon, ownerTeamId, imageBillingConfiguration, false, Map.of(), List.of());
         }
         /**
          * 创建平台模型展示记录。

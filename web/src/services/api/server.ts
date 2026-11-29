@@ -245,6 +245,7 @@ export type ServerAiModelList = {
         videoBillingConfiguration: VideoBillingConfiguration | null;
         isCustomModel: boolean;
         videoGenerationConstraints: Partial<Record<VideoGenerationMode, VideoGenerationConstraints>>;
+        customAudioSwitchableModes?: VideoGenerationMode[];
         imageBillingConfiguration: ImageBillingConfiguration | null;
         icon: string | null;
     }>;

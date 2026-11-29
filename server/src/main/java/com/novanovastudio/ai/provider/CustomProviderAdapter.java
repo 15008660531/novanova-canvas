@@ -15,6 +15,7 @@ import com.novanovastudio.ai.AiTaskExecutionContext;
 import com.novanovastudio.ai.AiTaskParameterReader;
 import com.novanovastudio.ai.AiTaskPollingSupport;
 import com.novanovastudio.ai.AiTaskTypes;
+import com.novanovastudio.ai.VideoAudioSupport;
 import com.novanovastudio.ai.VideoGenerationMode;
 import com.novanovastudio.agent.AgentScopeModelFactory;
 import com.novanovastudio.common.BusinessException;
@@ -709,6 +710,10 @@ public class CustomProviderAdapter implements AiProviderAdapter {
                 throw new BusinessException(ErrorCode.PARAM_INVALID, SystemMessage.of("business.videoDurationMustBeAPositiveInteger"));
             }
             placeholders.put("duration", duration);
+        }
+        if (AiTaskTypes.VIDEO.equals(context.task().getTaskType()) && template != null
+                && template.contains(VideoAudioSupport.CUSTOM_AUDIO_PLACEHOLDER)) {
+            placeholders.put(VideoAudioSupport.PARAMETER, !Boolean.FALSE.equals(VideoAudioSupport.requested(parameters)));
         }
         placeholders.put("count", AiTaskParameterReader.intParameter(parameters, "count", 1, 1, 10));
         if (StringUtils.hasText(taskId)) {

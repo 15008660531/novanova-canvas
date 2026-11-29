@@ -416,8 +416,9 @@ class CustomProviderAdapterTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"firstReferenceDataUrl,'data:image/png;base64,AQID',6", "firstReferenceBase64,AQID,10"})
-    void sendsEncodedFirstVideoFrameAndSelectedDuration(String placeholder, String expectedFrame, int seconds) {
+    @CsvSource({"firstReferenceDataUrl,'data:image/png;base64,AQID',6,480p,16:9,true", "firstReferenceBase64,AQID,10,720p,9:16,false"})
+    void sendsEncodedFirstVideoFrameAndSelectedSettings(String placeholder, String expectedFrame, int seconds,
+                                                        String resolution, String aspectRatio, boolean generateAudio) {
         String imageUrl = "http://127.0.0.1:18333/media/frame.png";
         String videoUrl = "https://provider.example/generated.mp4";
         when(aiHttpClient.downloadRemoteBinary(imageUrl, "image/png"))
@@ -437,7 +438,7 @@ class CustomProviderAdapterTest {
         PersistenceDtos.CustomModelGroupConfig group = new PersistenceDtos.CustomModelGroupConfig(
                 "/videos", "POST", "video-model",
                 """
-                {"model":"{{model}}","prompt":"{{prompt}}","mode":"first-frame","first_frame":{{%s}},"resolution":"{{resolution}}","aspect_ratio":"{{size}}","duration":{{duration}},"generate_audio":false}
+                {"model":"{{model}}","prompt":"{{prompt}}","mode":"first-frame","first_frame":{{%s}},"resolution":"{{resolution}}","aspect_ratio":"{{size}}","duration":{{duration}},"generate_audio":{{generateAudio}}}
                 """.formatted(placeholder),
                 null, null, "video_url", null, null, null, null, null, null, null, null);
         var reference = new AiTaskDtos.AiTaskMediaReference("frame", "首帧", "image/png", null, imageUrl);
@@ -445,7 +446,7 @@ class CustomProviderAdapterTest {
                 new AiTaskDtos.AiChannelConfig("custom-channel", "自定义渠道", "https://provider.example/v1", "key", "custom", List.of()),
                 "video-model", false, "", new JSONObject(),
                 new AiTaskDtos.CreateAiTaskRequest(AiTaskTypes.VIDEO, "保持画面构图", "video-model",
-                        Map.of("size", "16:9", "resolution", "480p", "seconds", Integer.toString(seconds)), List.of(reference), List.of(),
+                        Map.of("size", aspectRatio, "resolution", resolution, "seconds", Integer.toString(seconds), "generateAudio", generateAudio), List.of(reference), List.of(),
                         "canvas", List.of(), List.of(), "image-to-video", List.of()),
                 () -> Mono.just(false), progress -> Mono.empty(), delta -> Mono.empty(), true,
                 Map.of("image-to-video", group), false, null);
@@ -456,9 +457,10 @@ class CustomProviderAdapterTest {
         verify(aiHttpClient).sendBearerJsonUrlRequest(any(), eq("POST"), eq("https://provider.example/v1/videos"), body.capture());
         Assertions.assertEquals(expectedFrame, body.getValue().get("first_frame"));
         Assertions.assertEquals("first-frame", body.getValue().getString("mode"));
-        Assertions.assertEquals("480p", body.getValue().getString("resolution"));
-        Assertions.assertEquals("16:9", body.getValue().getString("aspect_ratio"));
+        Assertions.assertEquals(resolution, body.getValue().getString("resolution"));
+        Assertions.assertEquals(aspectRatio, body.getValue().getString("aspect_ratio"));
         Assertions.assertEquals(seconds, body.getValue().get("duration"));
+        Assertions.assertEquals(generateAudio, body.getValue().get("generate_audio"));
     }
 
     /** 模拟已完成的图片接口及其媒体转存。 */

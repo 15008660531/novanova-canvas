@@ -34,9 +34,13 @@ export function videoAudioOutput(apiFormat: string, model: string): VideoAudioOu
     }
 }
 
-/** 当前（或指定）视频模型在当前（或指定）模式下的声音能力；自定义模型只知道接口名，判断不了，按 unknown。 */
+/** 自定义模型按当前模式的模板判断是否可以切换生成音频。 */
 export function readVideoAudioOutput(config: AiConfig, model = config.videoModel || config.model): VideoAudioOutput {
-    if (readVideoModelConfiguration(config, model)?.isCustomModel) return "unknown";
+    const modelConfiguration = readVideoModelConfiguration(config, model);
+    if (modelConfiguration?.isCustomModel) {
+        const mode = config.videoGenerationMode;
+        return modelConfiguration.capabilities.includes(mode) && modelConfiguration.customAudioSwitchableModes?.includes(mode) ? "switchable" : "unknown";
+    }
     const resolved = resolveModelRequestConfig(config, model);
     return videoAudioOutput(resolved.apiFormat, modelOptionName(resolved.model));
 }

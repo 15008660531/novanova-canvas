@@ -1412,6 +1412,7 @@ export default function VideoPage() {
             seconds,
             watermark: String(watermark).toLowerCase() === "true",
             videoGenerationMode: mode,
+            ...videoAudioParameter({ ...effectiveConfig, videoGenerationMode: mode }, videoModel),
             ...(selectedStyles.length ? { generationStyleIds: selectedStyles.map((style) => style.id) } : {}),
         });
     };
@@ -1456,7 +1457,11 @@ export default function VideoPage() {
                 videoGenerationMode: round.config.videoGenerationMode || "text-to-video",
                 ...(round.config.videoWatermark !== undefined && round.config.videoWatermark !== null ? { watermark: String(round.config.videoWatermark).toLowerCase() === "true" } : {}),
                 // 历史轮次的模型可能和当前不同：生成音频按轮次的模型重新判断，只有能开关声音的才带
-                ...videoAudioParameter({ ...effectiveConfig, videoAudio: String(round.config.videoAudio ?? round.config.generateAudio ?? effectiveConfig.videoAudio) }, videoModel),
+                ...videoAudioParameter({
+                    ...effectiveConfig,
+                    videoGenerationMode: (round.config.videoGenerationMode || "text-to-video") as VideoGenerationMode,
+                    videoAudio: String(round.config.videoAudio ?? round.config.generateAudio ?? effectiveConfig.videoAudio),
+                }, videoModel),
                 ...(round.generationStyleSnapshots?.length ? { generationStyleSnapshots: round.generationStyleSnapshots } : {}),
             },
             round.skill ? String(round.skill.id) : undefined,

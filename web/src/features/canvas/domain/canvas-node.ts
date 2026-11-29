@@ -47,6 +47,7 @@ export type CanvasNodeAttributes = {
     vquality?: string;
     videoGenerationMode?: VideoGenerationMode;
     watermark?: string;
+    videoAudio?: string;
     references?: string[];
     referenceObjectStorages?: ObjectStorageFile[];
     videoReferences?: string[];
@@ -332,6 +333,7 @@ export function applyCanvasNodeAttributes(node: CanvasNode, attributes?: CanvasN
         quality: attributes.vquality,
         videoGenerationMode: attributes.videoGenerationMode,
         watermark: attributes.watermark,
+        videoAudio: attributes.videoAudio,
         count: attributes.count,
         references: attributes.references,
         referenceObjectStorages: attributes.referenceObjectStorages,

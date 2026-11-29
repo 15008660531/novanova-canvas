@@ -67,6 +67,7 @@ export type VideoModelBillingConfiguration = {
     videoBillingConfiguration: VideoBillingConfiguration | null;
     isCustomModel?: boolean;
     videoGenerationConstraints?: Partial<Record<VideoGenerationMode, VideoGenerationConstraints>>;
+    customAudioSwitchableModes?: VideoGenerationMode[];
 };
 export type ModelCapabilityConfig = { model: string; capabilities: string[] };
 
@@ -549,6 +550,9 @@ export function configFromModelConfigs(channels: ModelChannel[], modelConfigs: S
                 capabilities: item.capabilities,
                 videoBillingConfiguration: item.videoBillingConfiguration || null,
                 isCustomModel: item.isCustomModel,
+                customAudioSwitchableModes: Object.entries(item.customModelConfig || {})
+                    .filter(([, group]) => !group.aiRequestPrompt?.trim() && group.requestTemplate?.includes("{{generateAudio}}"))
+                    .map(([mode]) => mode as VideoGenerationMode),
                 videoGenerationConstraints: Object.fromEntries(Object.entries(item.customModelConfig || {})
                     .filter(([, group]) => group.videoGenerationConstraints)
                     .map(([mode, group]) => [mode, group.videoGenerationConstraints!])),
@@ -618,6 +622,7 @@ function configFromServerModels(modelList: ServerAiModelList | null) {
                 capabilities: model.capabilities || [],
                 videoBillingConfiguration: model.videoBillingConfiguration || null,
                 isCustomModel: model.isCustomModel,
+                customAudioSwitchableModes: model.customAudioSwitchableModes,
                 videoGenerationConstraints: model.videoGenerationConstraints || {},
             })),
         modelDisplayNames: Object.fromEntries(

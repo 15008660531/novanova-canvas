@@ -236,6 +236,7 @@ export interface CanvasVideoGenerationSettings {
     /** 视频生成模式；历史画布数据缺失时按文生视频处理。 */
     videoGenerationMode?: VideoGenerationMode;
     watermark: string;
+    videoAudio?: string;
     count: number;
     /** 新版持久化的参考图片地址；历史数据可能缺失。 */
     references: string[];

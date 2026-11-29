@@ -2900,6 +2900,7 @@ function CanvasWorkspacePage() {
                                 vquality: generationConfig.vquality,
                                 videoGenerationMode,
                                 watermark: generationConfig.videoWatermark,
+                                videoAudio: generationConfig.videoAudio,
                                 count: 1,
                                 ...generationVideoReferenceAttributes({ referenceImages: references, referenceVideos: storyboardReferenceVideos }),
                                 generationStyleIds: [],
@@ -2963,6 +2964,7 @@ function CanvasWorkspacePage() {
                                             vquality: generationConfig.vquality,
                                             videoGenerationMode,
                                             watermark: generationConfig.videoWatermark,
+                                            videoAudio: generationConfig.videoAudio,
                                             count: 1,
                                             ...generationVideoReferenceAttributes({ referenceImages: references, referenceVideos: storyboardReferenceVideos }),
                                             generationStyleIds: [],
@@ -4223,6 +4225,7 @@ function CanvasWorkspacePage() {
                                         vquality: generationConfig.vquality,
                                         videoGenerationMode: generationConfig.videoGenerationMode,
                                         watermark: generationConfig.videoWatermark,
+                                        videoAudio: generationConfig.videoAudio,
                                         count: 1,
                                         ...generationVideoReferenceAttributes(videoGenerationContext),
                                         generationStyleIds: styleIds,
@@ -4276,6 +4279,7 @@ function CanvasWorkspacePage() {
                                             vquality: generationConfig.vquality,
                                             videoGenerationMode: generationConfig.videoGenerationMode,
                                             watermark: generationConfig.videoWatermark,
+                                            videoAudio: generationConfig.videoAudio,
                                             count: 1,
                                             ...generationVideoReferenceAttributes(videoGenerationContext),
                                             generationStyleIds: styleIds,
@@ -4595,6 +4599,7 @@ function CanvasWorkspacePage() {
                                     vquality: generationConfig.vquality,
                                     videoGenerationMode: generationConfig.videoGenerationMode,
                                     watermark: generationConfig.videoWatermark,
+                                    videoAudio: generationConfig.videoAudio,
                                     ...generationVideoReferenceAttributes({ referenceImages: videoReferenceImages, referenceVideos: retryVideoReferences, referenceAudios: videoReferenceAudios }),
                                     generationStyleIds: savedStyleIds,
                                     generationStyleSnapshots: completedStyleSnapshots,
@@ -6228,6 +6233,7 @@ function buildGenerationConfig(config: AiConfig, node: CanvasDomainNode | undefi
         vquality: node && isVideoNode(node) ? node.generation.quality || config.vquality || defaultConfig.vquality : config.vquality || defaultConfig.vquality,
         videoGenerationMode: node && isVideoNode(node) ? node.generation.videoGenerationMode || config.videoGenerationMode : config.videoGenerationMode,
         videoWatermark: node && isVideoNode(node) ? node.generation.watermark || config.videoWatermark || defaultConfig.videoWatermark : config.videoWatermark || defaultConfig.videoWatermark,
+        videoAudio: node && isVideoNode(node) ? node.generation.videoAudio ?? config.videoAudio : config.videoAudio,
         count: String(
             mode === "image"
                 ? normalizeImageGenerationCount((node && isImageNode(node) ? node.generation.count : undefined) || config.canvasImageCount || config.count || defaultConfig.count)
