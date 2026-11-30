@@ -1674,10 +1674,17 @@ html[data-theme="purple"] {
     }
 
     .react-flow__edge:hover .canvas-edge-base {
-        stroke-width: 3.25px !important;
+        stroke-width: var(--canvas-edge-highlight-width, 3.25px) !important;
     }
 
-    .react-flow__edge:hover .canvas-edge-flow {
+    .canvas-edge-highlighted .canvas-edge-base {
+        --canvas-edge-highlight-width: 4.5px;
+        stroke: color-mix(in srgb, var(--canvas-edge-active-stroke) 55%, var(--canvas-edge-stroke)) !important;
+        stroke-width: var(--canvas-edge-highlight-width) !important;
+    }
+
+    .react-flow__edge:hover .canvas-edge-flow,
+    .canvas-edge-highlighted .canvas-edge-flow {
         animation: canvas-edge-flow 3.2s linear infinite;
         opacity: 0.88;
     }
@@ -2193,7 +2200,7 @@ html[data-theme="dark"] .creation-composer-submit-trigger:disabled {
     }
 
     .react-flow__edge:hover .canvas-edge-base {
-        stroke-width: 2.5px !important;
+        stroke-width: var(--canvas-edge-highlight-width, 2.5px) !important;
         transition: none;
     }
 

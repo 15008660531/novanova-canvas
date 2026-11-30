@@ -17,6 +17,7 @@ import {
   Position,
   useReactFlow,
   useNodesInitialized,
+  useStore,
   type Viewport,
   type Node,
   type Edge,
@@ -79,6 +80,8 @@ const canvasEdgeTypes: EdgeTypes = { canvasConnection: CanvasConnectionEdge };
 
 function CanvasConnectionEdge({
   id,
+  source: sourceId,
+  target: targetId,
   sourceX,
   sourceY,
   targetX,
@@ -98,6 +101,7 @@ function CanvasConnectionEdge({
   interactionWidth,
 }: EdgeProps) {
   const theme = useCanvasTheme();
+  const highlighted = useStore((state) => Boolean(state.nodeLookup.get(sourceId)?.selected || state.nodeLookup.get(targetId)?.selected));
   const source = moveConnectionAnchorToNodeEdge(sourceX, sourceY, sourcePosition);
   const target = moveConnectionAnchorToNodeEdge(targetX, targetY, targetPosition);
   const [path, labelX, labelY] = getBezierPath({
@@ -111,7 +115,7 @@ function CanvasConnectionEdge({
   });
 
   return (
-    <>
+    <g className={highlighted ? "canvas-edge-highlighted" : undefined}>
       <BaseEdge
         id={id}
         path={path}
@@ -141,7 +145,7 @@ function CanvasConnectionEdge({
         pointerEvents="none"
         aria-hidden="true"
       />
-    </>
+    </g>
   );
 }
 
@@ -362,7 +366,7 @@ export function CanvasFlow({
     <div
       ref={wrapperRef}
       className="h-full w-full"
-      style={{ background: theme.canvas.backgroundGradient, "--canvas-edge-stroke": edgeStroke } as CSSProperties}
+      style={{ background: theme.canvas.backgroundGradient, "--canvas-edge-stroke": edgeStroke, "--canvas-edge-active-stroke": theme.node.activeStroke } as CSSProperties}
       onMouseDownCapture={handleNodeMouseDownCapture}
     >
       <ReactFlow
