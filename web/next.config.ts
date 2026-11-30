@@ -9,7 +9,8 @@ function nextConfig(phase: string): NextConfig {
     const isDev = phase === PHASE_DEVELOPMENT_SERVER;
 
     return {
-        output: "standalone",
+        output: process.env.NOVANOVA_LOCAL_NEXT_START === "1" ? undefined : "standalone",
+        experimental: process.env.NOVANOVA_LOCAL_NEXT_START === "1" ? { proxyTimeout: 330_000 } : undefined,
         poweredByHeader: false,
         allowedDevOrigins: isDev ? ["*.*.*.*"] : [],
         env: {
