@@ -1,14 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
+import { useUserStore } from "@/features/auth/stores/use-user-store";
 import { HomepageCanvasStarter } from "@/features/homepage/components/homepage-canvas-starter";
 import { HomepageFeatureEntries } from "@/features/homepage/components/homepage-feature-entries";
 import { HomepageGenerationComposer } from "@/features/homepage/components/homepage-generation-composer";
 import type { HomepageCreationTarget } from "@/features/homepage/lib/homepage-navigation";
 import { useTranslation } from "@/features/locale/use-translation";
+import { isCanvasOnlyNavigation } from "@/features/navigation-menu/lib/navigation-menu-config";
+import { useNavigationMenuStore } from "@/features/navigation-menu/stores/use-navigation-menu-store";
 import { FantasticShow } from "@/features/shared-work/components/fantastic-show";
 import { useSpaceBrand } from "@/features/team/use-space-brand";
+import { useRouter } from "@/shared/lib/team-navigation";
 
 const icpRecordNumber = process.env.NEXT_PUBLIC_ICP_RECORD_NUMBER?.trim();
 const nanaFont = { fontFamily: '"Nana Fredoka", "Novanova Bricolage", sans-serif' } as const;
@@ -29,11 +33,23 @@ function renderGreeting(text: string) {
 
 export default function IndexPage() {
     const translate = useTranslation();
+    const router = useRouter();
+    const signedIn = useUserStore((state) => Boolean(state.user));
+    const authenticationRedirect = useUserStore((state) => state.authenticationRedirect);
+    const menuLoaded = useNavigationMenuStore((state) => state.loaded);
+    const canvasOnly = useNavigationMenuStore((state) => state.loaded && isCanvasOnlyNavigation(state.configs));
     const [prompt, setPrompt] = useState("");
     const [entry, setEntry] = useState<"generate" | "canvas">("generate");
     const [creationTarget, setCreationTarget] = useState<Exclude<HomepageCreationTarget, "canvas">>("image");
     const brand = useSpaceBrand();
     const teamIntroduction = brand.isTeam ? brand.introduction.trim() : "";
+
+    useEffect(() => {
+        if (!signedIn || !canvasOnly || authenticationRedirect) return;
+        router.replace("/canvas");
+    }, [authenticationRedirect, canvasOnly, router, signedIn]);
+
+    if (signedIn && (!menuLoaded || canvasOnly)) return null;
 
     return (
         <main className="studio-page h-full overflow-y-auto">
