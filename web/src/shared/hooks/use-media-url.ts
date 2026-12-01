@@ -55,9 +55,12 @@ export function useMediaUrl(input: MediaUrlInput) {
         }
         void resolve(false)
             .then((next) => {
-                if (!cancelled && next) {
+                if (cancelled) return;
+                if (next) {
                     setUrl(next);
                     setFailed(false);
+                } else if (!urlRef.current) {
+                    setFailed(true);
                 }
             })
             .catch(() => {

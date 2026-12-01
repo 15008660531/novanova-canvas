@@ -5,37 +5,41 @@ import { translateMessage as translate } from "@/features/locale/translate";
 import { useTranslation } from "@/features/locale/use-translation";
 
 
-import { Check, Download, Pencil, Trash2, X } from "lucide-react";
+import { Check, Download, Ellipsis, Pencil, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { useRouter } from "@/shared/lib/team-navigation";
-import { App, Button, Input } from "antd";
+import { App, Button, Dropdown, Input } from "antd";
 
 import { useCanvasStore } from "../stores/use-canvas-store";
 import { useCanvasUiStore } from "../stores/use-canvas-ui-store";
 import type { CanvasDocument } from "../types";
 import { exportCanvasDocuments } from "../utils/canvas-export";
-import { CanvasProjectPreview } from "./canvas-project-preview";
+import { CanvasProjectCover } from "./canvas-project-cover";
 
 type CanvasProjectCardProps = {
     document: CanvasDocument;
+    selectionMode: boolean;
 };
 
-export function CanvasProjectCard({ document }: CanvasProjectCardProps) {
+export function CanvasProjectCard({ document, selectionMode }: CanvasProjectCardProps) {
     const translate = useTranslation();
     const { message } = App.useApp();
     const router = useRouter();
     const renameDocument = useCanvasStore((state) => state.renameDocument);
     const renameDraft = useCanvasUiStore((state) => state.renameDraft);
-    const selectedDocumentIds = useCanvasUiStore((state) => state.selectedDocumentIds);
+    const documentId = document.identity.id;
+    const selected = useCanvasUiStore((state) => state.selectedDocumentIds.includes(documentId));
     const beginRename = useCanvasUiStore((state) => state.beginRename);
     const changeRenameTitle = useCanvasUiStore((state) => state.changeRenameTitle);
     const endRename = useCanvasUiStore((state) => state.endRename);
     const setDocumentSelected = useCanvasUiStore((state) => state.setDocumentSelected);
     const requestDocumentDeletion = useCanvasUiStore((state) => state.requestDocumentDeletion);
-    const documentId = document.identity.id;
     const editing = renameDraft?.documentId === documentId;
     const [isExporting, setIsExporting] = useState(false);
-    const openDocument = () => router.push(`/canvas/${documentId}`);
+    const openDocument = () => {
+        if (selectionMode) setDocumentSelected(documentId, !selected);
+        else router.push(`/canvas/${documentId}`);
+    };
     const saveRename = () => {
         if (editing) renameDocument(documentId, renameDraft.title);
         endRename();
@@ -53,19 +57,21 @@ export function CanvasProjectCard({ document }: CanvasProjectCardProps) {
     };
 
     return (
-        <article className="studio-panel-solid flex flex-col gap-3 p-3 transition hover:border-[var(--studio-primary-line)] hover:shadow-[0_8px_22px_rgba(46,16,101,0.08)]">
-            <button type="button" className="overflow-hidden rounded-lg text-left" onClick={openDocument} aria-label={translate("canvas.openCanvas", { value0: document.identity.title })}>
-                <CanvasProjectPreview document={document} />
-            </button>
-
-            <div className="flex min-w-0 items-start gap-3">
-                <input
-                    type="checkbox"
-                    className="mt-1 size-4 accent-[var(--studio-primary)]"
-                    checked={selectedDocumentIds.includes(documentId)}
-                    onChange={(event) => setDocumentSelected(documentId, event.target.checked)}
-                    aria-label={translate("canvas.select", { value0: document.identity.title })}
-                />
+        <article className={`min-w-0 overflow-hidden rounded-lg border bg-[var(--studio-panel-solid)] transition-colors ${selectionMode && selected ? "border-[var(--studio-primary)]" : "border-[var(--studio-line)] hover:border-[var(--studio-line-strong)]"}`}>
+            <div className="relative border-b border-[var(--studio-line)]">
+                <button type="button" className="block w-full text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--studio-primary)]" onClick={openDocument}
+                    aria-label={translate(selectionMode ? "canvas.select" : "canvas.openCanvas", { value0: document.identity.title })}
+                    aria-pressed={selectionMode ? selected : undefined}>
+                    <CanvasProjectCover document={document} />
+                </button>
+                {selectionMode && (
+                    <label className="absolute top-2.5 left-2.5 grid size-7 cursor-pointer place-items-center rounded-md border border-[var(--studio-line-strong)] bg-[var(--studio-panel-solid)]">
+                        <input type="checkbox" className="size-4 cursor-pointer accent-[var(--studio-primary)]" checked={selected}
+                            onChange={(event) => setDocumentSelected(documentId, event.target.checked)} aria-label={translate("canvas.select", { value0: document.identity.title })} />
+                    </label>
+                )}
+            </div>
+            <div className="flex min-w-0 items-start justify-between gap-2 px-3 py-3 sm:px-3.5">
                 <div className="min-w-0 flex-1">
                     {editing ? (
                         <Input
@@ -79,41 +85,46 @@ export function CanvasProjectCard({ document }: CanvasProjectCardProps) {
                             }}
                         />
                     ) : (
-                        <button type="button" className="block w-full text-left" onClick={openDocument}>
-                            <h2 className="studio-title truncate text-base font-semibold">{document.identity.title}</h2>
-                            <p className="studio-subtitle mt-1 text-xs">{describeCanvasDocument(document)}</p>
-                        </button>
+                        <h3 className="min-w-0">
+                            <button type="button" className="studio-title block w-full text-left text-sm! font-semibold hover:underline focus-visible:outline-2 focus-visible:outline-[var(--studio-primary)]" title={document.identity.title} onClick={openDocument}>
+                                <span className="block truncate">{document.identity.title}</span>
+                            </button>
+                        </h3>
                     )}
+                    <p className="studio-caption mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs">
+                        <span>{describeCanvasDocument(document)}</span>
+                        <time dateTime={document.identity.updatedAt}>{formatCanvasDocumentTime(document.identity.updatedAt)}</time>
+                    </p>
                 </div>
-            </div>
-
-            <footer className="flex items-center justify-between gap-3">
-                <time className="studio-caption text-xs" dateTime={document.identity.updatedAt}>
-                    {formatCanvasDocumentTime(document.identity.updatedAt)}
-                </time>
-                <div className="flex items-center gap-1">
+                <div className="flex shrink-0 items-center">
                     {editing ? (
                         <>
                             <Button type="text" size="small" icon={<Check className="size-4" />} onClick={saveRename}>{translate("canvas.save")}</Button>
                             <Button type="text" size="small" icon={<X className="size-4" />} onClick={endRename}>{translate("canvas.cancel")}</Button>
                         </>
-                    ) : (
-                        <>
-                            <Button type="text" size="small" icon={<Download className="size-4" />} loading={isExporting} disabled={isExporting} onClick={() => void exportDocument()}>{translate("canvas.export")}</Button>
-                            <Button type="text" size="small" icon={<Pencil className="size-4" />} onClick={() => beginRename(documentId, document.identity.title)} aria-label={translate("canvas.rename")} />
-                            <Button danger type="text" size="small" icon={<Trash2 className="size-4" />} onClick={() => requestDocumentDeletion([documentId])} aria-label={translate("canvas.delete")} />
-                        </>
+                    ) : !selectionMode && (
+                        <Dropdown trigger={["click"]} placement="bottomRight" menu={{
+                            items: [
+                                { key: "rename", icon: <Pencil className="size-4" />, label: translate("canvas.rename"), onClick: () => beginRename(documentId, document.identity.title) },
+                                { key: "export", icon: <Download className="size-4" />, label: translate("canvas.export"), onClick: () => void exportDocument() },
+                                { type: "divider" },
+                                { key: "delete", icon: <Trash2 className="size-4" />, label: translate("canvas.delete"), danger: true, onClick: () => requestDocumentDeletion([documentId]) },
+                            ],
+                        }}>
+                            <Button type="text" size="small" icon={<Ellipsis className="size-4" />} loading={isExporting} aria-label={translate("canvas.libraryMoreActions", { value0: document.identity.title })} />
+                        </Dropdown>
                     )}
                 </div>
-            </footer>
+            </div>
         </article>
     );
 }
 
 function describeCanvasDocument(document: CanvasDocument): string {
+    if (!document.scene.nodes.length) return translate("canvas.emptyCanvas");
     const nodeText = translate("canvas.nodes_4f04bf", { value0: document.scene.nodes.length });
     const connectionText = translate("canvas.connections", { value0: document.scene.connections.length });
-    return `${nodeText}，${connectionText}`;
+    return `${nodeText} · ${connectionText}`;
 }
 
 function formatCanvasDocumentTime(value: string): string {

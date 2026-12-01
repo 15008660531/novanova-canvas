@@ -444,6 +444,7 @@ function CanvasWorkspacePage() {
     const selectedBackgroundLabelRef = useRef(selectedBackgroundLabel);
     selectedBackgroundLabelRef.current = selectedBackgroundLabel;
     const [runningNodeId, setRunningNodeId] = useState<string | null>(null);
+    const [starterTextNodeId, setStarterTextNodeId] = useState<string | null>(null);
     const [backgroundMode, setBackgroundMode] = useState<CanvasBackgroundMode>("dots");
     const [showImageInfo, setShowImageInfo] = useState(false);
     const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
@@ -1448,6 +1449,7 @@ function CanvasWorkspacePage() {
             setSelectedNodeIds(new Set([positionedNode.id]));
             setSelectedConnectionId(null);
             setDialogNodeId(type === "background" ? null : positionedNode.id);
+            return positionedNode.id;
         },
         [effectiveConfig.canvasImageCount, effectiveConfig.count, effectiveConfig.imageModel, effectiveConfig.model, effectiveConfig.size, getCanvasCenter, requestFocusNodes],
     );
@@ -5399,6 +5401,7 @@ function CanvasWorkspacePage() {
                     <CanvasStarterGuide
                         key={projectId}
                         savedTour={currentDocument?.preferences.starterTour}
+                        createdTextNodeId={starterTextNodeId && nodeById.has(starterTextNodeId) ? starterTextNodeId : null}
                         activeSettings={promptPanelNode?.id === starter.image.id ? "image" : promptPanelNode?.id === starter.video.id ? "video" : null}
                         imageReady={Boolean(starter.imageResult)}
                         videoReady={Boolean(starter.videoResult)}
@@ -5633,7 +5636,10 @@ function CanvasWorkspacePage() {
                     onAddAudio={() => createNode("audio")}
                     onAddVideo={() => createNode("video")}
                     onAddDirectorDesk={() => createNode("directorDesk")}
-                    onAddText={() => createNode("text")}
+                    onAddText={() => {
+                        const id = createNode("text");
+                        if (starter) setStarterTextNodeId(id);
+                    }}
                     onAddBackground={() => createNode("background")}
                     onUndo={undoCanvas}
                     onRedo={redoCanvas}

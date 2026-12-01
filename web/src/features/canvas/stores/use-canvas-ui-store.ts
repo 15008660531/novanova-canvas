@@ -22,6 +22,7 @@ type CanvasUiState = {
     changeRenameTitle: (title: string) => void;
     endRename: () => void;
     setDocumentSelected: (documentId: string, selected: boolean) => void;
+    clearDocumentSelection: () => void;
     requestDocumentDeletion: (documentIds: readonly string[]) => void;
     applyDeletedDocuments: (documentIds: readonly string[]) => void;
 };
@@ -48,6 +49,7 @@ export const useCanvasUiStore = create<CanvasUiState>()((set, get) => ({
     endRename: () => set({ renameDraft: null }),
     setDocumentSelected: (documentId, selected) =>
         set((state) => ({ selectedDocumentIds: toggleCanvasDocumentSelection(state.selectedDocumentIds, documentId, selected) })),
+    clearDocumentSelection: () => set({ selectedDocumentIds: [] }),
     requestDocumentDeletion: (documentIds) => set({ pendingDeleteDocumentIds: normalizeCanvasDocumentIds(documentIds) }),
     applyDeletedDocuments: (documentIds) =>
         set((state) => {

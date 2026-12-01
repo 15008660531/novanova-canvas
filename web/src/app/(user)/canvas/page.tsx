@@ -3,11 +3,12 @@ import { translateMessage as translate } from "@/features/locale/translate";
 import { useTranslation } from "@/features/locale/use-translation";
 
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "@/shared/lib/team-navigation";
 import { App, Button } from "antd";
-import { Download, FileUp, Plus } from "lucide-react";
+import { Download, FileUp, Plus, Square, SquareCheck, Trash2 } from "lucide-react";
 
+import { AppHeaderActions } from "@/features/app-shell/components/app-header-actions";
 import { CanvasDeleteProjectsDialog } from "@/features/canvas/components/canvas-delete-projects-dialog";
 import { CanvasProjectCard } from "@/features/canvas/components/canvas-project-card";
 import { createCanvasStarterProject } from "@/features/canvas/domain/canvas-starter-project";
@@ -36,13 +37,20 @@ export default function CanvasPage() {
     const createDocument = useCanvasStore((state) => state.createDocument);
     const replaceScene = useCanvasStore((state) => state.replaceScene);
     const importDocument = useCanvasStore((state) => state.importDocument);
-    const selectedDocumentIds = useCanvasUiStore((state) => state.selectedDocumentIds);
+    const selection = useCanvasUiStore((state) => state.selectedDocumentIds);
+    const clearDocumentSelection = useCanvasUiStore((state) => state.clearDocumentSelection);
     const requestDocumentDeletion = useCanvasUiStore((state) => state.requestDocumentDeletion);
     const initialPromptHandledRef = useRef(false);
     const starterAttemptedFor = useRef<string | null>(null);
     const userId = useUserStore((state) => state.user?.id);
     const [isImporting, setIsImporting] = useState(false);
     const [isExporting, setIsExporting] = useState(false);
+    const [selectionMode, setSelectionMode] = useState(false);
+    const sortedDocuments = useMemo(() => [...documents].sort((a, b) =>
+        (Date.parse(b.identity.updatedAt) || 0) - (Date.parse(a.identity.updatedAt) || 0)), [documents]);
+    const selectedDocuments = documents.filter(({ identity }) => selection.includes(identity.id));
+
+    useEffect(() => clearDocumentSelection, [clearDocumentSelection]);
 
     useEffect(() => {
         if (!hydrated || initialPromptHandledRef.current) return;
@@ -76,10 +84,6 @@ export default function CanvasPage() {
         });
     }, [hydrated, userId, message, translate]);
 
-    const openProject = (projectId: string) => {
-        router.push(`/canvas/${projectId}`);
-    };
-
     const createAndOpenProject = () => {
         const documentId = createDocument(`${translate("canvas.infiniteCanvas")} ${documents.length + 1}`);
         const initialPrompt = readInitialPromptFromLocation();
@@ -105,12 +109,12 @@ export default function CanvasPage() {
     };
 
     const exportSelectedCanvasArchives = async () => {
-        if (isExporting) return;
+        if (isExporting || !selectedDocuments.length) return;
         setIsExporting(true);
         try {
             await exportCanvasDocuments(
-                documents.filter((document) => selectedDocumentIds.includes(document.identity.id)),
-                translate("canvas.infiniteCanvasProjects", { value0: selectedDocumentIds.length }),
+                selectedDocuments,
+                translate("canvas.infiniteCanvasProjects", { value0: selectedDocuments.length }),
             );
         } catch {
             message.error(translate("canvas.exportFailedTryAgainLater"));
@@ -121,47 +125,53 @@ export default function CanvasPage() {
 
     return (
         <main className="studio-page h-full overflow-auto">
-            <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-5 py-5 md:px-8 md:py-8">
-                <header className="flex flex-wrap items-end justify-between gap-4">
-                    <div className="min-w-0">
-                        <p className="studio-caption text-xs">{translate("canvas.canvasLibrary")}</p>
-                        <h1 className="studio-title mt-2 text-3xl font-semibold">{translate("canvas.infiniteCanvas")}</h1>
-                        <p className="studio-subtitle mt-2 text-sm">{translate("canvas.keepCreativeContextNodesConnectionsAndGeneratedResults")}</p>
-                    </div>
-                    <div className="studio-glass flex flex-wrap items-center gap-2 rounded-[10px] p-2">
-                        {selectedDocumentIds.length ? (
-                            <>
-                                <Button
-                                    disabled={!hydrated || isImporting || isExporting}
-                                    icon={<Download className="size-4" />}
-                                    loading={isExporting}
-                                    onClick={() => void exportSelectedCanvasArchives()}
-                                >
-                                    {translate("canvas.exportSelected")}</Button>
-                                <Button disabled={!hydrated} onClick={() => requestDocumentDeletion(selectedDocumentIds)}>
-                                    {translate("canvas.deleteSelected")}</Button>
-                            </>
-                        ) : null}
+            <div className="mx-auto w-full max-w-[1600px] px-4 py-5 sm:px-6 md:px-8 md:py-7">
+                <header className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-[var(--studio-line)] pb-4 md:pb-5">
+                    <h1 className="studio-title mr-auto pl-11 text-2xl font-semibold tracking-tight md:pl-0 md:text-[28px]">{translate("canvas.infiniteCanvas")}</h1>
+                    <div className="order-2 ml-auto flex w-full flex-wrap items-center justify-end gap-2 sm:order-1 sm:w-auto">
                         <Button disabled={!hydrated || isImporting || isExporting} icon={<FileUp className="size-4" />} loading={isImporting} onClick={() => fileInputRef.current?.click()}>
-                            {translate("canvas.importCanvas")}</Button>
+                            {translate("canvas.libraryImport")}</Button>
                         <Button disabled={!hydrated} type="primary" icon={<Plus className="size-4" />} onClick={createAndOpenProject}>
                             {translate("canvas.newCanvas")}</Button>
                     </div>
+                    <AppHeaderActions className="order-1 ml-auto max-w-full flex-wrap justify-end sm:order-2 sm:ml-0" />
                 </header>
 
                 {!hydrated ? (
-                    <section className="studio-empty flex min-h-[360px] items-center justify-center text-sm">{translate("canvas.loadingCanvas")}</section>
-                ) : documents.length ? (
-                    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                        {documents.map((document) => (
-                            <CanvasProjectCard key={document.identity.id} document={document} />
-                        ))}
-                    </div>
+                    <section className="studio-subtitle py-10 text-sm" role="status">{translate("canvas.loadingCanvas")}</section>
+                ) : sortedDocuments.length ? (
+                    <section aria-labelledby="recent-canvases">
+                        <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
+                            <h2 id="recent-canvases" className="studio-title text-sm font-semibold sm:text-base">{translate("canvas.libraryRecent")}</h2>
+                            <div className="flex flex-wrap items-center gap-1">
+                                {selectionMode && (
+                                    <>
+                                        <span className="studio-caption mr-2 text-xs" aria-live="polite">{translate("canvas.librarySelectedCount", { value0: selectedDocuments.length })}</span>
+                                        <Button size="small" type="text" icon={<Download className="size-3.5" />} disabled={!selectedDocuments.length || isImporting} loading={isExporting} onClick={() => void exportSelectedCanvasArchives()}>
+                                            {translate("canvas.exportSelected")}
+                                        </Button>
+                                        <Button size="small" type="text" danger icon={<Trash2 className="size-3.5" />} disabled={!selectedDocuments.length || isExporting} onClick={() => requestDocumentDeletion(selectedDocuments.map(({ identity }) => identity.id))}>
+                                            {translate("canvas.deleteSelected")}
+                                        </Button>
+                                    </>
+                                )}
+                                <Button size="small" type="text" icon={selectionMode ? <SquareCheck className="size-3.5" /> : <Square className="size-3.5" />} aria-pressed={selectionMode} onClick={() => {
+                                    if (selectionMode) clearDocumentSelection();
+                                    setSelectionMode(!selectionMode);
+                                }}>{translate(selectionMode ? "canvas.librarySelectionDone" : "canvas.librarySelect")}</Button>
+                            </div>
+                        </div>
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+                            {sortedDocuments.map((document) => (
+                                <CanvasProjectCard key={document.identity.id} document={document} selectionMode={selectionMode} />
+                            ))}
+                        </div>
+                    </section>
                 ) : (
-                    <section className="studio-empty flex min-h-[360px] flex-col items-center justify-center text-center">
-                        <h2 className="studio-title text-xl font-medium">{translate("canvas.noCanvasesYet")}</h2>
-                        <p className="studio-subtitle mt-3 text-sm">{translate("canvas.createACanvasToSaveItsNodesConnectionsAnd")}</p>
-                        <Button type="primary" className="mt-6" icon={<Plus className="size-4" />} onClick={createAndOpenProject}>
+                    <section className="mt-5 flex flex-col items-center rounded-lg border border-dashed border-[var(--studio-line-strong)] bg-[var(--studio-surface-soft)] px-4 py-10 text-center">
+                        <h2 className="studio-title text-base font-semibold">{translate("canvas.noCanvasesYet")}</h2>
+                        <p className="studio-subtitle mt-2 text-sm">{translate("canvas.createACanvasToSaveItsNodesConnectionsAnd")}</p>
+                        <Button type="primary" className="mt-4" icon={<Plus className="size-4" />} onClick={createAndOpenProject}>
                             {translate("canvas.newCanvas")}</Button>
                     </section>
                 )}

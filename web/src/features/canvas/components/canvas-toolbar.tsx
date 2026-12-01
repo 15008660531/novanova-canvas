@@ -135,6 +135,7 @@ function ToolbarActionItem({ action }: { action: ToolbarAction }) {
             <Tooltip title={action.label} placement="top" mouseEnterDelay={0.4}>
                 <Button
                     type="text"
+                    data-canvas-toolbar-action={action.key}
                     aria-label={action.label}
                     className="!h-8 !w-8 !min-w-8 !p-0 transition-colors"
                     disabled={action.disabled}

@@ -1,7 +1,7 @@
 "use client";
 
 import { Button, Tour, type TourProps } from "antd";
-import { ArrowRight, Check, ChevronDown, ChevronUp, CircleHelp, Download, ImageIcon, Play, Video, ScanLine } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, ChevronUp, CircleHelp, Download, ImageIcon, Play, ScanLine, Type, Video } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { useTranslation } from "@/features/locale/use-translation";
@@ -17,6 +17,7 @@ const STARTER_TOUR = {
     actionPlacement: "bottom",
     settingsPlacement: "top",
     steps: [
+        { id: "create", target: '[data-canvas-starter-step="create"]', action: "canvas.starterCreateNodeAction", title: "canvas.starterCreateNodeTitle", intro: "canvas.starterCreateNodeIntro", inSettings: null, icon: Type },
         { id: "image", target: '[data-canvas-starter-step="image"]', action: "canvas.starterOpenImage", title: "canvas.starterTourImageTitle", intro: "canvas.starterTourImageIntro", inSettings: "canvas.starterTourImageSettings", icon: ImageIcon },
         { id: "video", target: '[data-canvas-starter-step="video"]', action: "canvas.starterOpenVideo", title: "canvas.starterTourVideoTitle", intro: "canvas.starterTourVideoIntro", inSettings: "canvas.starterTourVideoSettings", icon: Video },
         { id: "play", target: '[data-canvas-starter-step="play"]', action: "canvas.starterPlayVideo", title: "canvas.starterTourPlayTitle", intro: "canvas.starterTourPlayIntro", inSettings: null, icon: Play },
@@ -29,6 +30,7 @@ const SCROLL_TO_TARGET = { block: "nearest", inline: "nearest" } as const;
 
 interface CanvasStarterGuideProps {
     savedTour?: StarterTourRecord;
+    createdTextNodeId: string | null;
     activeSettings: "image" | "video" | null;
     imageReady: boolean;
     videoReady: boolean;
@@ -42,20 +44,23 @@ interface CanvasStarterGuideProps {
 }
 
 export function CanvasStarterGuide({
-    savedTour, activeSettings, imageReady, videoReady, exampleImageActive, exampleVideoTarget, onOpenExample, onEndTour, onOpenImage, onOpenVideo, onPlayVideo,
+    savedTour, createdTextNodeId, activeSettings, imageReady, videoReady, exampleImageActive, exampleVideoTarget, onOpenExample, onEndTour, onOpenImage, onOpenVideo, onPlayVideo,
 }: CanvasStarterGuideProps) {
     const translate = useTranslation();
     const theme = useCanvasTheme();
     const [expanded, setExpanded] = useState(true);
     const [tourOpen, setTourOpen] = useState<boolean | null>(null);
     const [current, setCurrent] = useState(0);
+    const [creationBaseline, setCreationBaseline] = useState(createdTextNodeId);
     const guideRef = useRef<HTMLElement>(null);
     const previousResults = useRef({ imageReady, videoReady });
     const open = tourOpen ?? (STARTER_TOUR.autoStart && (savedTour?.version ?? 0) < STARTER_TOUR.version);
     const showActions = open || expanded;
     const activeStep = videoReady ? "play" : imageReady ? "video" : "image";
     const currentStep = STARTER_TOUR.steps[current].id;
+    const createdDuringTour = createdTextNodeId && createdTextNodeId !== creationBaseline ? createdTextNodeId : null;
     const stepActions = {
+        create: { enabled: true, done: Boolean(createdDuringTour), run: restartTour },
         image: { enabled: true, done: imageReady, run: onOpenImage },
         video: { enabled: imageReady, done: videoReady, run: onOpenVideo },
         play: { enabled: videoReady, done: false, run: onPlayVideo },
@@ -77,20 +82,26 @@ export function CanvasStarterGuide({
         if (savedTour?.version === STARTER_TOUR.version && savedTour.outcome === "completed") return;
         onEndTour({ version: STARTER_TOUR.version, outcome });
     };
-    const restartTour = () => {
+    function restartTour() {
         setExpanded(true);
         setCurrent(0);
+        setCreationBaseline(createdTextNodeId);
         setTourOpen(true);
-    };
+    }
     const tourSteps: TourProps["steps"] = STARTER_TOUR.steps.map((step) => {
-        const toolTarget = activeSettings === step.id ? STARTER_TOUR.settingsTarget
+        const toolTarget = step.id === "create" ? '[data-canvas-toolbar-action="text"]'
+            : activeSettings === step.id ? STARTER_TOUR.settingsTarget
             : step.id === "exampleImage" && exampleImageActive ? "[data-canvas-node-toolbar]"
             : step.id === "exampleVideo" ? exampleVideoTarget : null;
         return {
             title: translate(step.title),
-            description: translate(toolTarget && step.inSettings ? step.inSettings : step.intro),
-            target: () => ((toolTarget ? document.querySelector<HTMLElement>(toolTarget) : null)
-                ?? guideRef.current?.querySelector<HTMLElement>(step.target))!,
+            description: translate(step.id === "create" && createdDuringTour ? "canvas.starterCreateNodeReady" : toolTarget && step.inSettings ? step.inSettings : step.intro),
+            target: () => {
+                const createdNode = step.id === "create" && createdDuringTour
+                    ? document.querySelector<HTMLElement>(`.react-flow__node[data-id="${CSS.escape(createdDuringTour)}"]`) : null;
+                return (createdNode ?? (toolTarget ? document.querySelector<HTMLElement>(toolTarget) : null)
+                    ?? guideRef.current?.querySelector<HTMLElement>(step.target))!;
+            },
             placement: toolTarget ? STARTER_TOUR.settingsPlacement : STARTER_TOUR.actionPlacement,
             style: { width: "min(350px, calc(100vw - 24px))" },
         };
