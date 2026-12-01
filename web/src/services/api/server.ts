@@ -1372,6 +1372,11 @@ export async function listCanvasProjects<T>() {
     return data.projects || [];
 }
 
+export async function initializeCanvasStarterProject<T>(project: T) {
+    const data = await serverPost<{ projects: T[] }>("/canvas/initializeStarterProject", { project });
+    return data.projects || [];
+}
+
 export async function getCanvasProject<T>(id: string) {
     const data = await serverPost<{ project: T }>("/canvas/getProject", { id });
     return data.project;

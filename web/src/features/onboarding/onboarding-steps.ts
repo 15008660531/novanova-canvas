@@ -66,6 +66,11 @@ export function hidesSidebar(pathname: string): boolean {
     return /^\/canvas\/[^/]+/.test(pathname) || /^\/drama\/[^/]+/.test(pathname);
 }
 
+/** 画布库暂时隐藏引导，其余页面沿用侧栏可见性规则。 */
+export function hidesProductTour(pathname: string): boolean {
+    return pathname === "/canvas" || hidesSidebar(pathname);
+}
+
 /** 引导只在桌面端出现，移动端侧栏是 display:none，无法定位。 */
 export function isDesktopViewport(minWidth = 768): boolean {
     return typeof window !== "undefined" && window.matchMedia(`(min-width: ${minWidth}px)`).matches;
@@ -74,7 +79,7 @@ export function isDesktopViewport(minWidth = 768): boolean {
 /**
  * 判断当前是否应该启动首次登录引导。
  * <p>
- * 团队空间、未登录、欢迎弹窗未消费、已完成当前版本、移动端、画布详情页都跳过。
+ * 团队空间、未登录、欢迎弹窗未消费、已完成当前版本、移动端及隐藏引导的页面都跳过。
  * `onboardingVersion` 可能是老会话里的 undefined，按 0 处理。
  */
 export function shouldStartOnboarding(input: {
@@ -86,7 +91,7 @@ export function shouldStartOnboarding(input: {
     if (!input.user || input.isTeam || !input.desktop) return false;
     if (!input.user.welcomeRead) return false;
     if ((input.user.onboardingVersion ?? 0) >= ONBOARDING_VERSION) return false;
-    return !hidesSidebar(input.pathname);
+    return !hidesProductTour(input.pathname);
 }
 
 /** 创作页导览版本，与 `users.creation_tour_version` 比较。 */

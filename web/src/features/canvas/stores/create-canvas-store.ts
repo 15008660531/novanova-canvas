@@ -24,7 +24,7 @@ export interface CanvasStoreState {
     renameDocument: (documentId: string, title: string) => void;
     replaceScene: (documentId: string, scene: CanvasScene, options?: { immediate?: boolean }) => void;
     replaceConversation: (documentId: string, conversation: CanvasConversation) => void;
-    updatePreferences: (documentId: string, preferences: CanvasPreferences) => void;
+    updatePreferences: (documentId: string, preferences: CanvasPreferences, options?: { immediate?: boolean }) => void;
     deleteDocuments: (documentIds: string[]) => void;
     replaceDocuments: (documents: CanvasDocument[]) => void;
 }
@@ -96,9 +96,11 @@ export function createCanvasStore(dependencies: CreateCanvasStoreDependencies) {
             const updated = updateDocument(set, documentId, (document) => replaceCanvasConversation(document, conversation, dependencies.createTimestamp()));
             if (updated) dependencies.saveScheduler.schedule(updated);
         },
-        updatePreferences: (documentId, preferences) => {
+        updatePreferences: (documentId, preferences, options) => {
             const updated = updateDocument(set, documentId, (document) => updateCanvasPreferences(document, preferences, dependencies.createTimestamp()));
-            if (updated) dependencies.saveScheduler.schedule(updated);
+            if (!updated) return;
+            if (options?.immediate) void dependencies.saveScheduler.saveNow(updated);
+            else dependencies.saveScheduler.schedule(updated);
         },
         deleteDocuments: (documentIds) => {
             if (!documentIds.length) return;

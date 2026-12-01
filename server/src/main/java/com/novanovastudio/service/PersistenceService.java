@@ -969,6 +969,9 @@ public class PersistenceService {
         // 画布项目元数据统一从 identity 分组读取，再按用户维度执行 UPSERT 保存。
         SnapshotMetadata metadata = parseCanvasProjectMetadata(project);
         return currentUserProvider.currentUserId().flatMap(userId -> {
+            if (metadata.id().startsWith("starter-canvas-") && !metadata.id().equals("starter-canvas-" + userId)) {
+                return Mono.error(new BusinessException(ErrorCode.PARAM_INVALID, "画布项目标识无效"));
+            }
             PersistenceRecords.SnapshotRecord record = new PersistenceRecords.SnapshotRecord();
             record.setId(metadata.id());
             record.setUserId(userId);
@@ -976,6 +979,16 @@ public class PersistenceService {
             record.setData(toJson(project));
             return repository.saveProject(record);
         });
+    }
+
+    /** 由服务器分配固定的用户模板 ID，避免刷新或在多个设备同时访问时重复创建。 */
+    public Mono<List<JSONObject>> initializeStarterProject(JSONObject project) {
+        SnapshotMetadata metadata = parseCanvasProjectMetadata(project);
+        return currentUserProvider.currentUserId().flatMap(userId -> {
+            String id = "starter-canvas-" + userId;
+            project.getJSONObject("identity").put("id", id);
+            return repository.insertStarterProject(userId, id, metadata.title(), toJson(project));
+        }).then(Mono.defer(this::listProjects));
     }
 
     /**

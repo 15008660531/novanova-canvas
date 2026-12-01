@@ -304,6 +304,13 @@ public class PersistenceController {
         return persistenceService.listProjects().map(projects -> ApiResponse.ok(new PersistenceDtos.ProjectListResponse(projects)));
     }
 
+    /** 首次进入画布库时，为没有画布历史的用户创建模板。 */
+    @PostMapping("/canvas/initializeStarterProject")
+    public Mono<ApiResponse<PersistenceDtos.ProjectListResponse>> initializeStarterProject(@Valid @RequestBody PersistenceDtos.SaveProjectRequest request) {
+        return persistenceService.initializeStarterProject(request.project())
+                .map(projects -> ApiResponse.ok(new PersistenceDtos.ProjectListResponse(projects)));
+    }
+
     /**
      * 查询画布项目详情
      *

@@ -10,6 +10,7 @@ import { Download, FileUp, Plus } from "lucide-react";
 
 import { CanvasDeleteProjectsDialog } from "@/features/canvas/components/canvas-delete-projects-dialog";
 import { CanvasProjectCard } from "@/features/canvas/components/canvas-project-card";
+import { createCanvasStarterProject } from "@/features/canvas/domain/canvas-starter-project";
 import { CANVAS_EXPORT_APP_ID, CANVAS_EXPORT_MANIFEST_NAME, CANVAS_EXPORT_VERSION, type CanvasExportFile } from "@/features/canvas/export-types";
 import { useCanvasStore } from "@/features/canvas/stores/use-canvas-store";
 import { useCanvasUiStore } from "@/features/canvas/stores/use-canvas-ui-store";
@@ -21,6 +22,9 @@ import { getCanvasNodeTemplate } from "@/features/canvas/constants";
 import { createCanvasNode } from "@/features/canvas/pages/canvas-client-page-helpers";
 import { readHomepageCanvasStarter } from "@/features/homepage/lib/homepage-navigation";
 import { readInitialPromptFromLocation, storeInitialPromptForNavigation } from "@/shared/lib/initial-prompt";
+import { useUserStore } from "@/features/auth/stores/use-user-store";
+import { useTeamStore } from "@/features/team/stores/use-team-store";
+import { initializeCanvasStarterProject } from "@/services/api/server";
 
 export default function CanvasPage() {
     const translate = useTranslation();
@@ -35,6 +39,8 @@ export default function CanvasPage() {
     const selectedDocumentIds = useCanvasUiStore((state) => state.selectedDocumentIds);
     const requestDocumentDeletion = useCanvasUiStore((state) => state.requestDocumentDeletion);
     const initialPromptHandledRef = useRef(false);
+    const starterAttemptedFor = useRef<string | null>(null);
+    const userId = useUserStore((state) => state.user?.id);
     const [isImporting, setIsImporting] = useState(false);
     const [isExporting, setIsExporting] = useState(false);
 
@@ -54,6 +60,21 @@ export default function CanvasPage() {
         if (initialPrompt) storeInitialPromptForNavigation(initialPrompt);
         router.replace(`/canvas/${documentId}`);
     }, [createDocument, documents.length, hydrated, replaceScene, router, translate]);
+
+    useEffect(() => {
+        const canvas = useCanvasStore.getState();
+        if (!canvas.hydrated || canvas.documents.length || !userId || starterAttemptedFor.current === userId) return;
+        starterAttemptedFor.current = userId;
+        const teamId = useTeamStore.getState().team?.id;
+        void initializeCanvasStarterProject(createCanvasStarterProject()).then((projects) => {
+            if (useUserStore.getState().user?.id !== userId || useTeamStore.getState().team?.id !== teamId) return;
+            useCanvasStore.setState((state) => ({
+                documents: [...state.documents, ...projects.filter((project) => !state.documents.some((item) => item.identity.id === project.identity.id))],
+            }));
+        }).catch(() => {
+            message.error(translate("canvas.starterProjectLoadFailed"));
+        });
+    }, [hydrated, userId, message, translate]);
 
     const openProject = (projectId: string) => {
         router.push(`/canvas/${projectId}`);

@@ -114,6 +114,8 @@ import { CanvasNodePromptPanel, type CanvasNodeGenerationMode } from "../compone
 import { CanvasToolbar } from "../components/canvas-toolbar";
 import { CanvasTopBar } from "../components/canvas-top-bar";
 import { CanvasWorkspaceOverlays } from "../components/canvas-workspace-overlays";
+import { CanvasStarterGuide } from "../components/canvas-starter-guide";
+import { addCanvasStarterExamples, canvasStarterExampleNodeId, initializeCanvasStarterExamples, readCanvasStarterNodes } from "../domain/canvas-starter-project";
 import { normalizeAudioTrimRange } from "../utils/audio-trim";
 import type { InsertAssetPayload } from "@/features/assets/components/asset-picker-modal";
 import { useAgentSSE } from "../hooks/use-agent-sse";
@@ -239,7 +241,7 @@ const PROMPT_PANEL_HEIGHT = 196;
 const PROMPT_PANEL_GAP = 16;
 const IMAGE_GENERATION_NODE_WIDTH = 480;
 const IMAGE_GENERATION_NODE_HEIGHT = 330;
-const PROMPT_PANEL_INTERACTION_IGNORE_SELECTOR = '[data-canvas-prompt-panel],[data-canvas-settings-popover],[data-slot="select-content"],.react-flow__node,.ant-modal,.ant-popover,.ant-dropdown,.ant-select-dropdown,.ant-picker-dropdown';
+const PROMPT_PANEL_INTERACTION_IGNORE_SELECTOR = '[data-canvas-prompt-panel],[data-canvas-settings-popover],[data-canvas-starter-guide],[data-slot="select-content"],.react-flow__node,.ant-modal,.ant-popover,.ant-dropdown,.ant-select-dropdown,.ant-picker-dropdown';
 const NODE_STATUS_IDLE = "idle" as const;
 const NODE_STATUS_LOADING = "loading" as const;
 const NODE_STATUS_SUCCESS = "success" as const;
@@ -711,10 +713,15 @@ function CanvasWorkspacePage() {
         if (!hydrated) return;
         setProjectLoaded(false);
         agentResumeAttemptedRef.current = false;
-        const document = findDocument(projectId);
-        if (!document) {
+        const saved = findDocument(projectId);
+        if (!saved) {
             router.replace("/canvas");
             return;
+        }
+        const document = initializeCanvasStarterExamples(saved, { width: window.innerWidth, height: window.innerHeight });
+        if (document !== saved) {
+            replaceScene(projectId, document.scene);
+            updatePreferences(projectId, document.preferences);
         }
 
         const restore = async () => {
@@ -819,7 +826,7 @@ function CanvasWorkspacePage() {
                     });
             }
         });
-    }, [findDocument, hydrated, monitorVideoCompositionTask, projectId, router]);
+    }, [findDocument, hydrated, monitorVideoCompositionTask, projectId, replaceScene, router, updatePreferences]);
 
     useEffect(() => {
         if (!projectLoaded || !initialPrompt || initialPromptHandledRef.current) return;
@@ -896,10 +903,11 @@ function CanvasWorkspacePage() {
     useEffect(() => {
         if (!projectLoaded || historyPausedRef.current) return;
         updatePreferences(projectId, {
+            ...findDocument(projectId)?.preferences,
             background: backgroundMode,
             showImageInformation: showImageInfo,
         });
-    }, [backgroundMode, projectId, projectLoaded, showImageInfo, updatePreferences]);
+    }, [backgroundMode, findDocument, projectId, projectLoaded, showImageInfo, updatePreferences]);
 
     useEffect(() => {
         if (!dialogNodeId) setNodeImageSettingsOpen(false);
@@ -1262,11 +1270,14 @@ function CanvasWorkspacePage() {
     const floatingPanelStyle = useMemo(() => {
         if (!promptPanelNode) return null;
         const canvasRect = containerRef.current?.getBoundingClientRect();
-        const left = viewport.x + (promptPanelNode.frame.position.x + promptPanelNode.frame.width / 2) * viewport.k - PROMPT_PANEL_WIDTH / 2;
+        const canvasWidth = canvasRect?.width || size.width;
+        const width = Math.min(PROMPT_PANEL_WIDTH, Math.max(1, canvasWidth - 2 * PROMPT_PANEL_GAP));
+        const left = viewport.x + (promptPanelNode.frame.position.x + promptPanelNode.frame.width / 2) * viewport.k - width / 2;
         const top = viewport.y + (promptPanelNode.frame.position.y + promptPanelNode.frame.height) * viewport.k + PROMPT_PANEL_GAP;
         return {
-            left: Math.max(PROMPT_PANEL_GAP, Math.min((canvasRect?.width || size.width) - PROMPT_PANEL_WIDTH - PROMPT_PANEL_GAP, left)),
+            left: Math.max(PROMPT_PANEL_GAP, Math.min(canvasWidth - width - PROMPT_PANEL_GAP, left)),
             top: Math.max(PROMPT_PANEL_GAP, Math.min((canvasRect?.height || size.height) - PROMPT_PANEL_HEIGHT - PROMPT_PANEL_GAP, top)),
+            width,
         };
     }, [promptPanelNode, size.height, size.width, viewport.k, viewport.x, viewport.y, translate.locale]);
     const hasMultipleSelectedNodes = selectedNodeIds.size > 1;
@@ -5339,6 +5350,26 @@ function CanvasWorkspacePage() {
         await saveCanvasForShare(projectId);
     });
 
+    const starter = projectLoaded ? readCanvasStarterNodes(projectId, nodes, connections) : null;
+    const openStarterNode = (nodeId: string) => {
+        handleNavigationNodeLocate(nodeId);
+        setHoveredNodeId(null);
+        setDialogNodeId(nodeId);
+    };
+    const exampleImageId = canvasStarterExampleNodeId(projectId, "image");
+    const exampleVideoId = canvasStarterExampleNodeId(projectId, "video");
+    const openStarterExample = (kind: "image" | "video") => {
+        const id = kind === "image" ? exampleImageId : exampleVideoId;
+        if (!nodesRef.current.some((node) => node.id === id)) {
+            const scene = addCanvasStarterExamples({ nodes: nodesRef.current, connections: connectionsRef.current, viewport: { offsetX: viewport.x, offsetY: viewport.y, zoom: viewport.k } }, projectId);
+            setNodes(scene.nodes);
+            setConnections(scene.connections);
+        }
+        handleNavigationNodeLocate(id);
+        requestFocusNodes([id]);
+        if (kind === "image") setToolbarNodeId(id);
+    };
+
     return (
         <main
             className="flex h-full min-h-0 overflow-hidden"
@@ -5363,6 +5394,32 @@ function CanvasWorkspacePage() {
                     agentOpen={assistantOpen}
                     onToggleAgent={() => (assistantOpen ? closeAgent() : openAgent())}
                 />
+
+                {starter && (
+                    <CanvasStarterGuide
+                        key={projectId}
+                        savedTour={currentDocument?.preferences.starterTour}
+                        activeSettings={promptPanelNode?.id === starter.image.id ? "image" : promptPanelNode?.id === starter.video.id ? "video" : null}
+                        imageReady={Boolean(starter.imageResult)}
+                        videoReady={Boolean(starter.videoResult)}
+                        exampleImageActive={toolbarNode?.id === exampleImageId}
+                        exampleVideoTarget={selectedNodeIds.has(exampleVideoId) ? `.react-flow__node[data-id="${exampleVideoId}"] [data-canvas-video-controls]` : null}
+                        onOpenExample={openStarterExample}
+                        onEndTour={(starterTour) => {
+                            const document = findDocument(projectId);
+                            if (document) updatePreferences(projectId, { ...document.preferences, starterTour }, { immediate: true });
+                        }}
+                        onOpenImage={() => openStarterNode(starter.image.id)}
+                        onOpenVideo={() => {
+                            const source = starter.imageResult;
+                            if (!source) return;
+                            const connected = connections.some((edge) => edge.source.nodeId === source.id && edge.target.nodeId === starter.video.id);
+                            if (!connected && !connectMentionReference(source.id, starter.video.id)) return;
+                            openStarterNode(starter.video.id);
+                        }}
+                        onPlayVideo={() => setPreviewNodeId(starter.videoResult?.id ?? null)}
+                    />
+                )}
 
                 <NodeActionProvider value={nodeActions}>
                     <CanvasFlow
@@ -5501,7 +5558,7 @@ function CanvasWorkspacePage() {
                         style={{
                             left: floatingPanelStyle.left,
                             top: floatingPanelStyle.top,
-                            width: PROMPT_PANEL_WIDTH,
+                            width: floatingPanelStyle.width,
                         }}
                     >
                         <CanvasNodePromptPanel

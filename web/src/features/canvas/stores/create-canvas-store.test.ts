@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { createStoryboardNode, createTextNode } from "../constants.ts";
 import type { CanvasDocumentPersistence } from "../services/canvas-document-persistence.ts";
-import type { CanvasScene } from "../types.ts";
+import type { CanvasDocument, CanvasScene } from "../types.ts";
 import { createCanvasStore } from "./create-canvas-store.ts";
 
 test("新建画布文档立即写入状态并保存", () => {
@@ -128,6 +128,29 @@ test("并发加载画布文档只请求一次", async () => {
     await Promise.all([firstLoading, secondLoading]);
 
     assert.equal(store.getState().hydrated, true);
+});
+
+test("引导结果立即保存，并和原有画布偏好一起恢复", async () => {
+    const saved: CanvasDocument[] = [];
+    const store = createCanvasStore({
+        createId: () => "starter-canvas-1",
+        createTimestamp: () => "2026-12-01T00:00:00.000Z",
+        persistence: createMemoryPersistence(),
+        onDeleteError: () => assert.fail("不应删除失败"),
+        saveScheduler: {
+            saveNow: async (document) => { saved.push(JSON.parse(JSON.stringify(document))); },
+            schedule: () => assert.fail("引导结束应立即保存"),
+            cancel: () => undefined,
+        },
+    });
+    const id = store.getState().createDocument("模板画布");
+    const preferences = store.getState().findDocument(id)!.preferences;
+    const starterTour = { version: 1, outcome: "skipped" } as const;
+
+    store.getState().updatePreferences(id, { ...preferences, starterTour }, { immediate: true });
+    assert.equal(saved.length, 2);
+    store.getState().replaceDocuments([saved[1]]);
+    assert.deepEqual(store.getState().findDocument(id)?.preferences, { ...preferences, starterTour });
 });
 
 test("删除持久化失败时通过依赖明确上报", async () => {

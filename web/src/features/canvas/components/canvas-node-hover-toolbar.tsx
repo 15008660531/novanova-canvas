@@ -143,6 +143,7 @@ export function CanvasNodeHoverToolbar(props: CanvasNodeHoverToolbarProps) {
 
     return (
         <div
+            data-canvas-node-toolbar
             className="absolute z-[70] flex w-max flex-wrap gap-0.5 overflow-hidden rounded-[18px] border p-1 text-[15px] shadow-[0_8px_28px_rgba(15,23,42,.18)]"
             data-canvas-no-zoom
             style={{ left, top, maxWidth: "min(410px, calc(100vw - 32px))", transform: "translate(-50%, -100%)", background: theme.node.panel, borderColor: theme.toolbar.border, color: theme.node.text }}

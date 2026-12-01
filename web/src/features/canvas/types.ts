@@ -587,6 +587,8 @@ export interface CanvasConversation {
 export interface CanvasPreferences {
     background: CanvasBackgroundMode;
     showImageInformation: boolean;
+    starterExamplesInitialized?: boolean;
+    starterTour?: { version: number; outcome: "completed" | "skipped" | "dismissed" };
 }
 
 export interface CanvasDocument {

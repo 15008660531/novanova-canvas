@@ -17,7 +17,7 @@ import {
     ONBOARDING_STEPS,
     ONBOARDING_TOUR_Z_INDEX,
     ONBOARDING_VERSION,
-    hidesSidebar,
+    hidesProductTour,
     isDesktopViewport,
     shouldStartCreationTour,
     shouldStartOnboarding,
@@ -50,6 +50,7 @@ export function ProductTour() {
     const [mounted, setMounted] = useState(false);
     const [ready, setReady] = useState(false);
     const globalSteps = canvasOnly ? CANVAS_ONLY_ONBOARDING_STEPS : ONBOARDING_STEPS;
+    const tourHidden = hidesProductTour(pathname);
     /** 当前这一轮已经触发过完成，避免 onFinish 与 onClose 连续触发时重复落库。 */
     const finishedRef = useRef(false);
     /**
@@ -63,8 +64,9 @@ export function ProductTour() {
     // 首屏 HTML 必须是不带引导的，挂载后再判定，避免 hydration 抖动。
     useEffect(() => setMounted(true), []);
 
+    // 仅画布模式暂时隐藏首次登录引导，保留引导步骤和用户的完成状态。
     const globalEligible =
-        mounted && menuLoaded &&
+        mounted && menuLoaded && !canvasOnly &&
         shouldStartOnboarding({
             user: user ? { welcomeRead: user.welcomeRead, onboardingVersion: user.onboardingVersion } : null,
             isTeam: brand.isTeam,
@@ -135,12 +137,12 @@ export function ProductTour() {
         };
     }, [tour]);
 
-    // 进入画布详情页后侧栏整块消失，引导无法继续。
+    // 进入隐藏引导的页面时，结束已经启动的引导。
     useEffect(() => {
-        if (!tour || !hidesSidebar(pathname)) return;
+        if (!tour || !tourHidden) return;
         failedRef.current = true;
         stop();
-    }, [tour, pathname, stop]);
+    }, [tour, tourHidden, stop]);
 
     const finish = async () => {
         if (finishedRef.current) return;
@@ -172,7 +174,7 @@ export function ProductTour() {
 
     return (
         <Tour
-            open={tour !== null && ready}
+            open={tour !== null && ready && !tourHidden}
             current={step}
             zIndex={ONBOARDING_TOUR_Z_INDEX}
             getPopupContainer={() => document.body}

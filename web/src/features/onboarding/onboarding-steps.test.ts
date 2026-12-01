@@ -28,7 +28,7 @@ test("只在欢迎弹窗已消费、未完成当前版本、非团队空间的�
     assert.equal(shouldStartOnboarding({ ...base, desktop: false }), false);
     assert.equal(shouldStartOnboarding({ ...base, pathname: "/canvas/abc" }), false);
     assert.equal(shouldStartOnboarding({ ...base, pathname: "/drama/abc" }), false);
-    assert.equal(shouldStartOnboarding({ ...base, pathname: "/canvas" }), true);
+    assert.equal(shouldStartOnboarding({ ...base, pathname: "/canvas" }), false);
 });
 
 test("老会话缺少 onboardingVersion 时按 0 处理", () => {

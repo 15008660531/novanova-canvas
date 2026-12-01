@@ -715,6 +715,18 @@ public class PersistenceRepository {
                 .then();
     }
 
+    /** 仅在没有任何画布历史时插入；已删除的画布也算历史。 */
+    public Mono<Void> insertStarterProject(Long userId, String id, String title, String data) {
+        return databaseClient.sql("""
+                INSERT INTO canvas_projects(id, user_id, title, project_data, status)
+                SELECT :id, :userId, :title, CAST(:data AS jsonb), 1
+                WHERE NOT EXISTS (SELECT 1 FROM canvas_projects WHERE user_id = :userId)
+                ON CONFLICT (id) DO NOTHING
+                """)
+                .bind("id", id).bind("userId", userId).bind("title", title).bind("data", data)
+                .fetch().rowsUpdated().then();
+    }
+
     /**
      * 删除画布项目
      *
